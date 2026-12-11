@@ -21,25 +21,46 @@ export { getTaskDailyState, toDate };
  */
 export async function loadCompanyDailyReport(
   targetDate: Date = new Date(),
-  viewerUser?: any
-): Promise<DailyReportSummary> {
-  const dayStart = new Date(targetDate);
+  viewerUser?: any,
+  range: "daily" | "weekly" | "monthly" = "daily"
+): Promise<DailyReportSummary & { range: "daily" | "weekly" | "monthly" }> {
+  let dayStart = new Date(targetDate);
   dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart);
+  let dayEnd = new Date(dayStart);
   dayEnd.setHours(23, 59, 59, 999);
+
+  if (range === "weekly") {
+    const day = dayStart.getDay();
+    const diff = day === 0 ? -6 : 1 - day; // Monday
+    dayStart.setDate(dayStart.getDate() + diff);
+    dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayStart.getDate() + 6);
+    dayEnd.setHours(23, 59, 59, 999);
+  } else if (range === "monthly") {
+    dayStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1, 0, 0, 0, 0);
+    dayEnd = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0, 23, 59, 59, 999);
+  }
 
   const now = new Date();
   const todayStart = new Date(now);
   todayStart.setHours(0, 0, 0, 0);
-  const isToday = dayStart.getTime() === todayStart.getTime();
+  const isToday =
+    range === "daily"
+      ? dayStart.getTime() === todayStart.getTime()
+      : todayStart.getTime() >= dayStart.getTime() && todayStart.getTime() <= dayEnd.getTime();
 
   const dateValue = `${dayStart.getFullYear()}-${String(dayStart.getMonth() + 1).padStart(2, "0")}-${String(dayStart.getDate()).padStart(2, "0")}`;
-  const dateLabel = dayStart.toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const dateLabel =
+    range === "monthly"
+      ? dayStart.toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+      : range === "weekly"
+      ? `${dayStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${dayEnd.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+      : dayStart.toLocaleDateString("en-IN", {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
 
   // ── 1. Determine Permission Scope & Fetch Permitted Employees ──────────────
   let viewScope: "COMPANY" | "TEAM" | "SELF" = "COMPANY";
@@ -479,5 +500,6 @@ export async function loadCompanyDailyReport(
     departments: Array.from(allDeptsSet).sort(),
     reports,
     viewScope,
+    range,
   };
 }

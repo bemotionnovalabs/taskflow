@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -31,9 +32,10 @@ import TaskLink from "../_components/TaskLink";
 export default function DailyReportsView({
   summary,
 }: {
-  summary: DailyReportSummary;
+  summary: DailyReportSummary & { range?: "daily" | "weekly" | "monthly" };
 }) {
   const router = useRouter();
+  const activeRange = summary.range || "daily";
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ATTENTION" | "ON_TRACK" | "IN_PROGRESS" | "NO_ACTIVITY">("ALL");
   const [departmentFilter, setDepartmentFilter] = useState<string>("ALL");
@@ -51,14 +53,24 @@ export default function DailyReportsView({
   });
 
   // Date navigation handlers
-  function handleDateChange(newDateStr: string) {
+  function handleDateChange(newDateStr: string, nextRange = activeRange) {
     if (!newDateStr) return;
-    router.push(`/daily-reports?date=${newDateStr}`);
+    router.push(`/daily-reports?range=${nextRange}&date=${newDateStr}`);
   }
 
-  function shiftDate(days: number) {
+  function handleRangeChange(nextRange: "daily" | "weekly" | "monthly") {
+    router.push(`/daily-reports?range=${nextRange}&date=${summary.dateValue}`);
+  }
+
+  function shiftDate(offset: number) {
     const d = new Date(summary.dateValue);
-    d.setDate(d.getDate() + days);
+    if (activeRange === "monthly") {
+      d.setMonth(d.getMonth() + offset);
+    } else if (activeRange === "weekly") {
+      d.setDate(d.getDate() + offset * 7);
+    } else {
+      d.setDate(d.getDate() + offset);
+    }
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     handleDateChange(dateStr);
   }
@@ -131,8 +143,27 @@ export default function DailyReportsView({
           </p>
         </div>
 
-        {/* Date Selector Controls */}
-        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+        {/* Range & Date Selector Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1">
+            {(["daily", "weekly", "monthly"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => handleRangeChange(r)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition",
+                  activeRange === r
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                )}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
           <button
             type="button"
             onClick={() => shiftDate(-1)}
@@ -176,6 +207,7 @@ export default function DailyReportsView({
               Today
             </button>
           )}
+        </div>
         </div>
       </div>
 

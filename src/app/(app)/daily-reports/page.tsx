@@ -6,12 +6,14 @@ import DailyReportsView from "./DailyReportsView";
 export default async function DailyReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; range?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const sp = await searchParams;
+  const range: "daily" | "weekly" | "monthly" =
+    sp.range === "weekly" ? "weekly" : sp.range === "monthly" ? "monthly" : "daily";
   let targetDate = new Date();
 
   if (sp.date) {
@@ -26,7 +28,7 @@ export default async function DailyReportsPage({
     }
   }
 
-  const summary = await loadCompanyDailyReport(targetDate, user);
+  const summary = await loadCompanyDailyReport(targetDate, user, range);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
