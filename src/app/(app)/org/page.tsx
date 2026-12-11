@@ -28,7 +28,7 @@ export default async function OrgChartPage({
     ["CEO / Director", "CEO / MD", "COO", "GM", "General Manager"].includes(user.role?.title);
 
   const [employeesSnap, departmentsSnap, rolesSnap] = await Promise.all([
-    adminDb.collection("Employee").where("active", "==", true).get(),
+    adminDb.collection("Employee").get(),
     fetchAllDepartments(adminDb),
     fetchAllRoles(adminDb),
   ]);
