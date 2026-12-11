@@ -7,17 +7,34 @@ import { ScoreBars } from "../_components/Charts";
 import SimplifiedPerformanceView from "../_components/SimplifiedPerformanceView";
 import { batchFetchByIds } from "@/lib/cache";
 
-export default async function PerformancePage() {
+export default async function PerformancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) return null;
   const manager = isManagerLike(user.systemRole);
+
+  const sp = await searchParams;
+  let targetDate: Date | undefined = undefined;
+  if (sp.month) {
+    const parts = sp.month.split("-");
+    if (parts.length === 2) {
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (!isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+        targetDate = new Date(y, m - 1, 1);
+      }
+    }
+  }
 
   const [
     performanceData,
     allScorecardsSnap,
     reportsSnap
   ] = await Promise.all([
-    loadEmployeePerformance(user.id),
+    loadEmployeePerformance(user.id, targetDate),
     adminDb.collection("MonthlyScorecard")
       .orderBy("year", "desc")
       .orderBy("month", "desc")

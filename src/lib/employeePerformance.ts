@@ -81,9 +81,22 @@ export async function loadEmployeePerformance(employeeId: string, targetDate?: D
     adminDb.collection("Employee").doc(employeeId).get(),
   ]);
 
-  const allCards = cardsSnap.docs
+  const rawCards = cardsSnap.docs
     .map((d) => ({ id: d.id, ...d.data() }) as any)
     .sort((a, b) => (a.year - b.year) || (a.month - b.month));
+
+  // Deduplicate scorecards by (year, month) so trend & history never have duplicate keys
+  const dedupedMap = new Map<string, any>();
+  for (const c of rawCards) {
+    const key = `${c.year}-${c.month}`;
+    const existing = dedupedMap.get(key);
+    if (!existing || (toNum(c.total) >= toNum(existing.total) && toNum(c.autoTotal) >= toNum(existing.autoTotal))) {
+      dedupedMap.set(key, c);
+    }
+  }
+  const allCards = Array.from(dedupedMap.values()).sort(
+    (a, b) => (a.year - b.year) || (a.month - b.month)
+  );
 
   // Scorecard specifically for the target month
   const targetMonthCard = allCards.find((c) => c.year === nowYear && c.month === nowMonth) || null;
