@@ -20,17 +20,17 @@ function toDate(val: any): Date | null {
   return new Date(val);
 }
 
-export async function computeWeeklyStars(): Promise<WeeklyStarRow[]> {
-  const weekStart = mondayOf();
+export async function computeWeeklyStars(targetDate?: Date): Promise<WeeklyStarRow[]> {
+  const weekStart = mondayOf(targetDate);
+  const weekEnd = new Date(weekStart.getTime() + 7 * 86400000);
 
   const [employeesSnap, closedTasksSnap, kpiTemplatesSnap] = await Promise.all([
     adminDb.collection("Employee").where("active", "==", true).get(),
-    // Date-bounded: only tasks completed this week.
-    // Previously: .where("status","==","CLOSED").get() fetched ALL closed tasks ever.
-    // With a 50-person team and 2 years of history that's 50,000+ documents.
+    // Date-bounded: only tasks completed in the selected week.
     adminDb.collection("Task")
       .where("status", "==", "CLOSED")
       .where("completedAt", ">=", weekStart)
+      .where("completedAt", "<", weekEnd)
       .get(),
     adminDb.collection("KpiTemplate").get(),
   ]);

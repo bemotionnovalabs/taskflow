@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase/admin";
-import { monthStartOf, previousMonthStart } from "@/lib/date";
+import { monthStartOf, previousMonthStart, mondayOf } from "@/lib/date";
 import { computeWeeklyStars } from "@/lib/weeklyStar";
 import { Card, SectionTitle, Badge } from "../_components/ui";
 import Avatar from "../_components/Avatar";
 import { ScoreBars } from "../_components/Charts";
 import { batchFetchByIds, fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
 import MonthSelector from "./MonthSelector";
+import WeekSelector from "./WeekSelector";
 
 function fmtISO(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -21,15 +22,24 @@ function toDate(val: any): Date | null {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; month?: string }>;
+  searchParams: Promise<{ date?: string; month?: string; week?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const weeklyStars = await computeWeeklyStars();
-  const starOfWeek = weeklyStars[0] ?? null;
-
   const sp = await searchParams;
+  let targetWeekDate: Date | undefined = undefined;
+  if (sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week)) {
+    const [wy, wm, wd] = sp.week.split("-").map(Number);
+    targetWeekDate = new Date(wy, wm - 1, wd);
+  }
+  const weekStart = mondayOf(targetWeekDate);
+  const weekEndDisplay = new Date(weekStart.getTime() + 6 * 86400000);
+  const weekValue = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
+  const weekLabel = `${weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${weekEndDisplay.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
+
+  const weeklyStars = await computeWeeklyStars(targetWeekDate);
+  const starOfWeek = weeklyStars[0] ?? null;
   let periodStart: Date;
   if (sp.month && /^\d{4}-\d{2}$/.test(sp.month)) {
     const [y, m] = sp.month.split("-").map(Number);
@@ -254,7 +264,10 @@ export default async function LeaderboardPage({
 
       {weeklyStars.length > 1 && (
         <Card>
-          <SectionTitle>This week — full ranking</SectionTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionTitle>Week ranking · {weekLabel}</SectionTitle>
+            <WeekSelector weekValue={weekValue} weekLabel={weekLabel} />
+          </div>
           <ol className="space-y-1.5">
             {weeklyStars.slice(0, 10).map((r, i) => (
               <li key={r.id}>
