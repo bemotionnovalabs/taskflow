@@ -53,6 +53,7 @@ export default function NewTaskDialog({
   const [priority, setPriority] = useState<"high" | "important-only" | "urgent-only" | "low">("low");
   const [dueAt, setDueAt] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const urgent = priority === "high" || priority === "urgent-only";
   const important = priority === "high" || priority === "important-only";
 
@@ -208,7 +209,11 @@ export default function NewTaskDialog({
               </button>
             </div>
             <form
-              action={async (fd) => {
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (submittingRef.current || isSubmitting) return;
+
+                const fd = new FormData(e.currentTarget);
                 const dueRaw = String(fd.get("dueAt") || "");
                 const estMins = Number(fd.get("estimatedMins") || 0);
                 
@@ -230,6 +235,7 @@ export default function NewTaskDialog({
                   }
                 }
                 
+                submittingRef.current = true;
                 setErrorMsg(null);
                 setIsSubmitting(true);
                 if (groupId) fd.set("groupId", groupId);
@@ -247,6 +253,7 @@ export default function NewTaskDialog({
                 } catch (err: any) {
                   setErrorMsg(err?.message || "Failed to create task");
                 } finally {
+                  submittingRef.current = false;
                   setIsSubmitting(false);
                 }
               }}

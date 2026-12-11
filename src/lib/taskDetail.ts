@@ -1,7 +1,7 @@
 import { adminDb } from "@/lib/firebase/admin";
 import { isManagerLike } from "@/lib/auth";
 import { priorityQuadrant } from "@/lib/constants";
-import { batchFetchByIds } from "./cache";
+import { batchFetchByIds, fetchKpiTemplatesByRole } from "./cache";
 import { calculateIndividualTaskPoints } from "./kpiPoints";
 
 const PRIORITY_META: Record<string, { label: string; flag: string; tone: string }> = {
@@ -91,13 +91,6 @@ export async function loadTaskDetailData(id: string, viewer: { id: string; syste
   const groupData = groupDoc?.exists ? { id: groupDoc.id, ...groupDoc.data() } as any : null;
   const dueAt = toDate(task.dueAt);
 
-  // Fetch kpiOptions for the assignee's role
-  const kpiOptions = assignee?.roleId
-    ? (await adminDb.collection("KpiTemplate").where("roleId", "==", assignee.roleId).get()).docs
-        .sort((a, b) => (a.data().orderIndex ?? 0) - (b.data().orderIndex ?? 0))
-        .map((d) => ({ id: d.id, kpiName: d.data().kpiName }))
-    : [];
-
   // Sort related docs in JS — no Firebase index needed
   commentsSnap.docs.sort((a, b) => (a.data().createdAt?.toMillis?.() ?? 0) - (b.data().createdAt?.toMillis?.() ?? 0));
   attachmentsSnap.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() ?? 0) - (a.data().createdAt?.toMillis?.() ?? 0));
@@ -106,13 +99,35 @@ export async function loadTaskDetailData(id: string, viewer: { id: string; syste
   activitySnap.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() ?? 0) - (a.data().createdAt?.toMillis?.() ?? 0));
   activitySnap.docs.splice(30);
 
-  // Batch fetch comment authors
+  // Combine all employee IDs across comments, watchers, checklist, and activity into a single batch fetch
   const commentAuthorIds = commentsSnap.docs ? commentsSnap.docs.map((c: any) => c.data().authorId).filter(Boolean) as string[] : [];
-  const commentAuthorsMap = await batchFetchByIds('Employee', commentAuthorIds, adminDb);
-  
+  const watcherEmployeeIds = watchersSnap.docs ? watchersSnap.docs.map((w: any) => w.data().employeeId).filter(Boolean) as string[] : [];
+  const checklistDoneByIds = checklistSnap.docs ? checklistSnap.docs.map((c: any) => c.data().doneById).filter(Boolean) as string[] : [];
+  const activityActorIds = activitySnap.docs ? activitySnap.docs.map((a: any) => a.data().actorId).filter(Boolean) as string[] : [];
+
+  const allEmployeeIds = Array.from(new Set([
+    ...commentAuthorIds,
+    ...watcherEmployeeIds,
+    ...checklistDoneByIds,
+    ...activityActorIds,
+  ]));
+
+  // Run kpiOptions (cached) and single employee batch fetch in parallel
+  const [kpiSnap, allEmployeesMap] = await Promise.all([
+    assignee?.roleId ? fetchKpiTemplatesByRole(assignee.roleId, adminDb) : Promise.resolve(null),
+    batchFetchByIds('Employee', allEmployeeIds, adminDb),
+  ]);
+
+  const kpiOptions = kpiSnap?.docs
+    ? kpiSnap.docs
+        .slice()
+        .sort((a: any, b: any) => (a.data().orderIndex ?? 0) - (b.data().orderIndex ?? 0))
+        .map((d: any) => ({ id: d.id, kpiName: d.data().kpiName }))
+    : [];
+
   const commentsRaw = commentsSnap.docs ? commentsSnap.docs.map((c) => {
     const d = c.data();
-    const author = commentAuthorsMap.get(d.authorId) as any;
+    const author = allEmployeesMap.get(d.authorId) as any;
     return { 
       id: c.id, 
       body: d.body, 
@@ -138,34 +153,22 @@ export async function loadTaskDetailData(id: string, viewer: { id: string; syste
     }
   });
 
-  // Batch fetch watcher employee data
-  const watcherEmployeeIds = watchersSnap.docs ? watchersSnap.docs.map((w: any) => w.data().employeeId).filter(Boolean) as string[] : [];
-  const watcherEmployeesMap = await batchFetchByIds('Employee', watcherEmployeeIds, adminDb);
-  
   const watchers = watchersSnap.docs ? watchersSnap.docs.map((w) => {
     const d = w.data();
-    const emp = watcherEmployeesMap.get(d.employeeId) as any;
+    const emp = allEmployeesMap.get(d.employeeId) as any;
     return { id: w.id, employee: { id: d.employeeId, name: emp?.name ?? "", avatarUrl: emp?.avatarUrl ?? null } };
   }) : [];
 
-  // Batch fetch checklist doneBy
-  const checklistDoneByIds = checklistSnap.docs ? checklistSnap.docs.map((c: any) => c.data().doneById).filter(Boolean) as string[] : [];
-  const checklistDoneByMap = await batchFetchByIds('Employee', checklistDoneByIds, adminDb);
-  
   const checklistItems = checklistSnap.docs ? checklistSnap.docs.map((c) => {
     const d = c.data();
-    const doneBy = d.doneById ? (checklistDoneByMap.get(d.doneById) as any) : null;
+    const doneBy = d.doneById ? (allEmployeesMap.get(d.doneById) as any) : null;
     const doneByName = doneBy?.name ?? null;
     return { id: c.id, text: d.text, done: d.done, doneByName };
   }) : [];
 
-  // Batch fetch activity actors
-  const activityActorIds = activitySnap.docs ? activitySnap.docs.map((a: any) => a.data().actorId).filter(Boolean) as string[] : [];
-  const activityActorsMap = await batchFetchByIds('Employee', activityActorIds, adminDb);
-  
   const activity = activitySnap.docs ? activitySnap.docs.map((a) => {
     const d = a.data();
-    const actor = d.actorId ? (activityActorsMap.get(d.actorId) as any) : null;
+    const actor = d.actorId ? (allEmployeesMap.get(d.actorId) as any) : null;
     return { id: a.id, action: d.action, detail: d.detail, createdAt: toISOSafe(d.createdAt), actor: actor ? { name: actor.name, avatarUrl: actor.avatarUrl ?? null } : null };
   }) : [];
 
