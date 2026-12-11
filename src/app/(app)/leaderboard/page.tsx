@@ -7,6 +7,7 @@ import { Card, SectionTitle, Badge } from "../_components/ui";
 import Avatar from "../_components/Avatar";
 import { ScoreBars } from "../_components/Charts";
 import { batchFetchByIds, fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
+import MonthSelector from "./MonthSelector";
 
 function fmtISO(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -20,7 +21,7 @@ function toDate(val: any): Date | null {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; month?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -28,12 +29,16 @@ export default async function LeaderboardPage({
   const weeklyStars = await computeWeeklyStars();
   const starOfWeek = weeklyStars[0] ?? null;
 
-  const lastMonthStart = previousMonthStart();
-  const ly = lastMonthStart.getFullYear();
-  const lm = lastMonthStart.getMonth() + 1;
-
   const sp = await searchParams;
-  const periodStart = sp.date ? monthStartOf(new Date(sp.date)) : previousMonthStart();
+  let periodStart: Date;
+  if (sp.month && /^\d{4}-\d{2}$/.test(sp.month)) {
+    const [y, m] = sp.month.split("-").map(Number);
+    periodStart = new Date(y, m - 1, 1);
+  } else if (sp.date) {
+    periodStart = monthStartOf(new Date(sp.date));
+  } else {
+    periodStart = previousMonthStart();
+  }
   const periodEnd = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 1);
   const monthLabelStr = periodStart.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
   const monthValue = `${periodStart.getFullYear()}-${String(periodStart.getMonth() + 1).padStart(2, "0")}`;
@@ -42,8 +47,8 @@ export default async function LeaderboardPage({
 
   const [lastMonthAllSnap, employeesSnap] = await Promise.all([
     adminDb.collection("MonthlyScorecard")
-      .where("year", "==", ly)
-      .where("month", "==", lm)
+      .where("year", "==", py)
+      .where("month", "==", pm)
       .get(),
     adminDb.collection("Employee").where("active", "==", true).get()
   ]);
@@ -181,9 +186,12 @@ export default async function LeaderboardPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Leaderboard</h1>
-        <p className="text-sm text-slate-500">Company-wide — everyone can see who&apos;s leading, by department and individually.</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Leaderboard</h1>
+          <p className="text-sm text-slate-500">Company-wide — everyone can see who&apos;s leading, by department and individually.</p>
+        </div>
+        <MonthSelector monthValue={monthValue} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -217,7 +225,7 @@ export default async function LeaderboardPage({
 
         <Card className="border-violet-200 bg-gradient-to-br from-violet-50 to-white">
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-600">
-            🏆 Employee of the Month — {lastMonthStart.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+            🏆 Employee of the Month — {monthLabelStr}
           </div>
           {lastMonthTop ? (
             <Link
