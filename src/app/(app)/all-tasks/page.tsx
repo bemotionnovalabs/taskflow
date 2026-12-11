@@ -56,15 +56,14 @@ export default async function AllTasksPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Auth: Director/CEO/COO (Executives) OR Managers can view this page
-  const isExecutive =
+  // Auth: Only CEO and Admin can view All Tasks
+  const isCeoOrAdmin =
     user.systemRole === "ADMIN" ||
     user.systemRole === "CEO" ||
-    ["CEO / Director", "COO"].includes(user.role?.title);
+    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
+  const isExecutive = isCeoOrAdmin;
 
-  const isManager = isManagerLike(user);
-
-  if (!isExecutive && !isManager) {
+  if (!isCeoOrAdmin) {
     redirect("/");
   }
 

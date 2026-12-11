@@ -9,6 +9,16 @@ export default async function ActivitiesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  // Auth: Only CEO and Admin can view Activities
+  const isCeoOrAdmin =
+    user.systemRole === "ADMIN" ||
+    user.systemRole === "CEO" ||
+    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
+
+  if (!isCeoOrAdmin) {
+    redirect("/");
+  }
+
   // 1. Fetch active Employees, Roles, and Departments to resolve department scoping
   const [employeesSnap, departmentsSnap, rolesSnap] = await Promise.all([
     adminDb.collection("Employee").where("active", "==", true).get(),

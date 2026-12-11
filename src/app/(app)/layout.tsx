@@ -46,8 +46,7 @@ export default async function AppLayout({
               canViewAllTasks={
                 user.systemRole === "ADMIN" ||
                 user.systemRole === "CEO" ||
-                ["CEO / Director", "COO"].includes(user.role?.title) ||
-                isManagerLike(user)
+                ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title)
               }
             />
           </div>
