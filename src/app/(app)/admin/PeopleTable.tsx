@@ -5,7 +5,7 @@ import { Search, X, Users, Filter, CheckCircle2, UserX } from "lucide-react";
 import Avatar from "../_components/Avatar";
 import { Badge } from "../_components/ui";
 import EditEmployeeDialog from "./EditEmployeeDialog";
-import { setEmployeeActive } from "@/lib/actions/admin";
+import { setEmployeeActive, deleteEmployee } from "@/lib/actions/admin";
 
 export interface PeopleTableProps {
   employees: Array<{
@@ -167,21 +167,43 @@ export default function PeopleTable({
                   </form>
                 </td>
                 <td className="py-2 pr-3 text-right">
-                  <EditEmployeeDialog
-                    employee={{
-                      id: e.id,
-                      name: e.name,
-                      email: e.email,
-                      roleId: e.roleId,
-                      reportsToId: e.reportsToId || null,
-                      reportsToIds: e.reportsToIds || (e.reportsToId ? [e.reportsToId] : []),
-                      systemRole: e.systemRole,
-                      birthday: e.birthday,
-                    }}
-                    roles={roles}
-                    managers={managers}
-                    systemRoles={systemRoles}
-                  />
+                  <div className="inline-flex items-center gap-1.5">
+                    <EditEmployeeDialog
+                      employee={{
+                        id: e.id,
+                        name: e.name,
+                        email: e.email,
+                        roleId: e.roleId,
+                        reportsToId: e.reportsToId || null,
+                        reportsToIds: e.reportsToIds || (e.reportsToId ? [e.reportsToId] : []),
+                        systemRole: e.systemRole,
+                        birthday: e.birthday,
+                      }}
+                      roles={roles}
+                      managers={managers}
+                      systemRoles={systemRoles}
+                    />
+                    <form
+                      action={async (fd) => {
+                        await deleteEmployee(fd);
+                      }}
+                      onSubmit={(ev) => {
+                        if (!confirm(`Permanently delete ${e.name}? This will remove them from Org Structure and Directory.`)) {
+                          ev.preventDefault();
+                        }
+                      }}
+                      className="inline"
+                    >
+                      <input type="hidden" name="id" value={e.id} />
+                      <button
+                        type="submit"
+                        className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 transition"
+                        title="Permanently delete employee"
+                      >
+                        Delete
+                      </button>
+                    </form>
+                  </div>
                 </td>
               </tr>
             ))}
