@@ -266,7 +266,7 @@ export default async function LeaderboardPage({
   const tasksAll: any[] = [];
   const closedTasksAll: any[] = [];
 
-  if (mode === "monthly" && chunks.length > 0) {
+  if (chunks.length > 0) {
     await Promise.all(
       chunks.map(async (chunk) => {
         const [sc, ta, ca] = await Promise.all([
