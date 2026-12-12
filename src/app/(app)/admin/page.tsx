@@ -220,10 +220,11 @@ export default async function AdminPage() {
           <NewEmployeeForm roles={roleOpts} managers={managerOpts} systemRoles={systemRoleOpts} />
         </div>
         <PeopleTable
-          employees={departmentEmployees}
+          employees={departmentEmployees.map((e: any) => ({ ...e, hideFromOrg: e.hideFromOrg === true }))}
           roles={roleOpts}
           managers={managerOpts}
           systemRoles={systemRoleOpts}
+          isCeo={user.systemRole === "CEO" || ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title)}
         />
       </Card>
 

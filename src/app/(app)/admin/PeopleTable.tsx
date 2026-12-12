@@ -5,7 +5,8 @@ import { Search, X, Users, Filter, CheckCircle2, UserX } from "lucide-react";
 import Avatar from "../_components/Avatar";
 import { Badge } from "../_components/ui";
 import EditEmployeeDialog from "./EditEmployeeDialog";
-import { setEmployeeActive, deleteEmployee } from "@/lib/actions/admin";
+import HideFromOrgButton from "../people/[id]/HideFromOrgButton";
+import { setEmployeeActive } from "@/lib/actions/admin";
 
 export interface PeopleTableProps {
   employees: Array<{
@@ -20,10 +21,12 @@ export interface PeopleTableProps {
     reportsToId?: string | null;
     reportsToIds?: string[];
     birthday?: string | null;
+    hideFromOrg?: boolean;
   }>;
   roles: Array<{ id: string; label: string }>;
   managers: Array<{ id: string; label: string }>;
   systemRoles: Array<{ id: string; name: string }>;
+  isCeo?: boolean;
 }
 
 export default function PeopleTable({
@@ -31,6 +34,7 @@ export default function PeopleTable({
   roles,
   managers,
   systemRoles,
+  isCeo = false,
 }: PeopleTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
@@ -157,7 +161,10 @@ export default function PeopleTable({
                 <td className="py-2">
                   <Badge className="bg-slate-100 text-slate-600">{e.systemRole}</Badge>
                 </td>
-                <td className="py-2 text-right">
+                <td className="py-2 text-right space-x-1.5 whitespace-nowrap">
+                  {isCeo && (
+                    <HideFromOrgButton employeeId={e.id} initialHidden={e.hideFromOrg === true} />
+                  )}
                   <form action={setEmployeeActive} className="inline">
                     <input type="hidden" name="id" value={e.id} />
                     <input type="hidden" name="active" value={(!e.active).toString()} />
@@ -167,43 +174,21 @@ export default function PeopleTable({
                   </form>
                 </td>
                 <td className="py-2 pr-3 text-right">
-                  <div className="inline-flex items-center gap-1.5">
-                    <EditEmployeeDialog
-                      employee={{
-                        id: e.id,
-                        name: e.name,
-                        email: e.email,
-                        roleId: e.roleId,
-                        reportsToId: e.reportsToId || null,
-                        reportsToIds: e.reportsToIds || (e.reportsToId ? [e.reportsToId] : []),
-                        systemRole: e.systemRole,
-                        birthday: e.birthday,
-                      }}
-                      roles={roles}
-                      managers={managers}
-                      systemRoles={systemRoles}
-                    />
-                    <form
-                      action={async (fd) => {
-                        await deleteEmployee(fd);
-                      }}
-                      onSubmit={(ev) => {
-                        if (!confirm(`Permanently delete ${e.name}? This will remove them from Org Structure and Directory.`)) {
-                          ev.preventDefault();
-                        }
-                      }}
-                      className="inline"
-                    >
-                      <input type="hidden" name="id" value={e.id} />
-                      <button
-                        type="submit"
-                        className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 transition"
-                        title="Permanently delete employee"
-                      >
-                        Delete
-                      </button>
-                    </form>
-                  </div>
+                  <EditEmployeeDialog
+                    employee={{
+                      id: e.id,
+                      name: e.name,
+                      email: e.email,
+                      roleId: e.roleId,
+                      reportsToId: e.reportsToId || null,
+                      reportsToIds: e.reportsToIds || (e.reportsToId ? [e.reportsToId] : []),
+                      systemRole: e.systemRole,
+                      birthday: e.birthday,
+                    }}
+                    roles={roles}
+                    managers={managers}
+                    systemRoles={systemRoles}
+                  />
                 </td>
               </tr>
             ))}
