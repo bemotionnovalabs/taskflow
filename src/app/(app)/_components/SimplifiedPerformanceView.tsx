@@ -177,7 +177,7 @@ export default function SimplifiedPerformanceView({
   } = performanceData;
 
   // View mode filter: Monthly vs. Weekly
-  const [timeframe, setTimeframe] = useState<"monthly" | "weekly">("monthly");
+  const [timeframe, setTimeframe] = useState<"weekly" | "monthly" | "quarterly" | "biyearly" | "yearly">("monthly");
 
   const router = useRouter();
   const pathname = usePathname();
@@ -333,6 +333,20 @@ export default function SimplifiedPerformanceView({
             <Calendar size={14} className={timeframe === "monthly" ? "text-blue-600" : "text-slate-400"} />
             Monthly Performance
           </button>
+          {(["quarterly", "biyearly", "yearly"] as const).map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => setTimeframe(tf)}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                timeframe === tf
+                  ? "bg-white text-blue-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {tf === "quarterly" ? "Quarterly" : tf === "biyearly" ? "Bi-Yearly" : "Yearly"}
+            </button>
+          ))}
         </div>
 
         {/* Month Selector & Date Navigator (Directory -> Trend) */}
@@ -567,6 +581,66 @@ export default function SimplifiedPerformanceView({
           </div>
         </div>
       )}
+
+      {/* ── 1b. Quarterly / Bi-Yearly / Yearly Summary ──────────────────── */}
+      {(timeframe === "quarterly" || timeframe === "biyearly" || timeframe === "yearly") && (() => {
+        const [selY, selM] = selectedMonthVal.split("-").map(Number);
+        const y = selY || new Date().getFullYear();
+        const m = selM || (new Date().getMonth() + 1);
+        const q = Math.floor((m - 1) / 3) + 1;
+        const h = m <= 6 ? 1 : 2;
+        const periodTitle =
+          timeframe === "quarterly"
+            ? `Q${q} ${y}`
+            : timeframe === "biyearly"
+            ? `H${h} ${y} (${h === 1 ? "Jan–Jun" : "Jul–Dec"})`
+            : `Year ${y}`;
+
+        const matchingMonths = history.filter((item) => {
+          const [iy, im] = item.key.split("-").map(Number);
+          if (iy !== y) return false;
+          if (timeframe === "quarterly") return Math.floor((im - 1) / 3) + 1 === q;
+          if (timeframe === "biyearly") return (im <= 6 ? 1 : 2) === h;
+          return true;
+        });
+
+        const scored = matchingMonths.filter((item) => (item.total ?? 0) > 0);
+        const avgTotal = scored.length > 0
+          ? Math.round((scored.reduce((s, item) => s + item.total, 0) / scored.length) * 10) / 10
+          : 0;
+
+        return (
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <SectionTitle>{periodTitle} Performance Summary</SectionTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Aggregated from {scored.length} finalized month{scored.length === 1 ? "" : "s"} in {periodTitle}
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold text-slate-900">
+                  {avgTotal} <span className="text-sm font-normal text-slate-400">/ 100</span>
+                </div>
+                <div className="text-[11px] text-slate-500">Period Average</div>
+              </div>
+            </div>
+
+            {matchingMonths.length > 0 ? (
+              <div className="grid gap-2 sm:grid-cols-3">
+                {matchingMonths.map((item) => (
+                  <div key={item.key} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">{item.label}</span>
+                    <span className="text-sm font-bold text-blue-700">{Math.round(item.total)} / 100</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400">No monthly scorecards recorded for {periodTitle} yet.</p>
+            )}
+          </Card>
+        );
+      })()}
 
       {/* ── 2. Performance Trend (Monthly Only) ─────────────────────────── */}
       {timeframe === "monthly" && (
