@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 
@@ -16,15 +17,18 @@ const MODES: { id: LeaderboardMode; label: string }[] = [
 export default function LeaderboardModeToggle({ mode }: { mode: LeaderboardMode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   function setMode(nextMode: LeaderboardMode) {
     const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
     params.set("mode", nextMode);
-    router.push(`/leaderboard?${params.toString()}`);
+    startTransition(() => {
+      router.push(`/leaderboard?${params.toString()}`);
+    });
   }
 
   return (
-    <div className="flex flex-wrap items-center rounded-xl border border-slate-200 bg-slate-100 p-1">
+    <div className={`flex flex-wrap items-center rounded-xl border border-slate-200 bg-slate-100 p-1 transition-opacity ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
       {MODES.map((m) => (
         <button
           key={m.id}

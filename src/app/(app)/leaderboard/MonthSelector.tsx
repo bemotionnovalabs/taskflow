@@ -1,18 +1,22 @@
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
 export default function MonthSelector({ monthValue }: { monthValue: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   function navigateToMonth(newMonth: string) {
     if (!newMonth) return;
     const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
     params.set("month", newMonth);
     params.set("mode", "monthly");
-    router.push(`/leaderboard?${params.toString()}`);
+    startTransition(() => {
+      router.push(`/leaderboard?${params.toString()}`);
+    });
   }
 
   function shiftMonth(offset: number) {
@@ -27,7 +31,7 @@ export default function MonthSelector({ monthValue }: { monthValue: string }) {
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+    <div className={`flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs transition-opacity ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
       <button
         type="button"
         onClick={() => shiftMonth(-1)}

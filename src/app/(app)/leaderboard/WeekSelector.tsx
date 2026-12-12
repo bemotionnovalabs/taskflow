@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
@@ -12,6 +13,7 @@ export default function WeekSelector({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   function shiftWeek(offsetWeeks: number) {
     const parts = weekValue.split("-").map(Number);
@@ -22,12 +24,14 @@ export default function WeekSelector({
       ).padStart(2, "0")}`;
       const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
       params.set("week", next);
-      router.push(`/leaderboard?${params.toString()}`);
+      startTransition(() => {
+        router.push(`/leaderboard?${params.toString()}`);
+      });
     }
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+    <div className={`flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs transition-opacity ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
       <button
         type="button"
         onClick={() => shiftWeek(-1)}

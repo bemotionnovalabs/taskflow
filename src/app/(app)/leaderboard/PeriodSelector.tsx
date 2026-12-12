@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
@@ -14,6 +15,7 @@ export default function PeriodSelector({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   function shiftPeriod(offset: number) {
     let nextVal = periodValue;
@@ -42,11 +44,13 @@ export default function PeriodSelector({
     const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
     params.set("mode", mode);
     params.set("period", nextVal);
-    router.push(`/leaderboard?${params.toString()}`);
+    startTransition(() => {
+      router.push(`/leaderboard?${params.toString()}`);
+    });
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+    <div className={`flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs transition-opacity ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
       <button
         type="button"
         onClick={() => shiftPeriod(-1)}
