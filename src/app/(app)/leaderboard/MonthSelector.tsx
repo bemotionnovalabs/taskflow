@@ -1,14 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
 export default function MonthSelector({ monthValue }: { monthValue: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   function navigateToMonth(newMonth: string) {
     if (!newMonth) return;
-    router.push(`/leaderboard?month=${newMonth}`);
+    const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
+    params.set("month", newMonth);
+    params.set("mode", "monthly");
+    router.push(`/leaderboard?${params.toString()}`);
   }
 
   function shiftMonth(offset: number) {

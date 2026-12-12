@@ -9,6 +9,7 @@ import { ScoreBars } from "../_components/Charts";
 import { batchFetchByIds, fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
 import MonthSelector from "./MonthSelector";
 import WeekSelector from "./WeekSelector";
+import LeaderboardModeToggle from "./LeaderboardModeToggle";
 
 function fmtISO(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -22,12 +23,13 @@ function toDate(val: any): Date | null {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; month?: string; week?: string }>;
+  searchParams: Promise<{ date?: string; month?: string; week?: string; mode?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
 
   const sp = await searchParams;
+  const mode: "weekly" | "monthly" = sp.mode === "monthly" ? "monthly" : "weekly";
   let targetWeekDate: Date | undefined = undefined;
   if (sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week)) {
     const [wy, wm, wd] = sp.week.split("-").map(Number);
@@ -228,10 +230,17 @@ export default async function LeaderboardPage({
           <h1 className="text-2xl font-semibold">Leaderboard</h1>
           <p className="text-sm text-slate-500">Company-wide — everyone can see who&apos;s leading, by department and individually.</p>
         </div>
-        <MonthSelector monthValue={monthValue} />
+        <div className="flex flex-wrap items-center gap-2">
+          <LeaderboardModeToggle mode={mode} />
+          {mode === "weekly" ? (
+            <WeekSelector weekValue={weekValue} weekLabel={weekLabel} />
+          ) : (
+            <MonthSelector monthValue={monthValue} />
+          )}
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {mode === "weekly" ? (
         <Card className="border-amber-200 bg-gradient-to-br from-amber-50 to-white">
           <div className="text-xs font-semibold uppercase tracking-wide text-amber-600">⭐ Star of the Week</div>
           {starOfWeek ? (
@@ -259,7 +268,7 @@ export default async function LeaderboardPage({
             Calculated automatically — on-time completion (50%), weekly volume (30%), KPI-bucket coverage (20%). Resets every Monday.
           </p>
         </Card>
-
+      ) : (
         <Card className="border-violet-200 bg-gradient-to-br from-violet-50 to-white">
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-600">
             🏆 Employee of the Month — {monthLabelStr}
@@ -287,9 +296,9 @@ export default async function LeaderboardPage({
             The final monthly total — system auto-score plus the manager&apos;s review in the Scoring Panel.
           </p>
         </Card>
-      </div>
+      )}
 
-      {weeklyStars.length > 1 && (
+      {mode === "weekly" && weeklyStars.length > 1 && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionTitle>Week ranking · {weekLabel}</SectionTitle>
@@ -317,7 +326,7 @@ export default async function LeaderboardPage({
         </Card>
       )}
 
-      {monthlyRankings.length > 0 && (
+      {mode === "monthly" && monthlyRankings.length > 0 && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionTitle>Monthly ranking · {monthLabelStr}</SectionTitle>
