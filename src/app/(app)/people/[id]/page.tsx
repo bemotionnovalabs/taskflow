@@ -11,7 +11,7 @@ export default async function EmployeePerformancePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ month?: string; date?: string }>;
+  searchParams: Promise<{ month?: string; date?: string; week?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -19,9 +19,13 @@ export default async function EmployeePerformancePage({
   if (!user) return null;
   if (!hasPermission(user, "people")) redirect("/");
 
+  const rawWeek = sp.week;
   const rawMonth = sp.month || sp.date;
   let targetDate: Date | undefined = undefined;
-  if (rawMonth) {
+  if (rawWeek && /^\d{4}-\d{2}-\d{2}$/.test(rawWeek)) {
+    const [y, m, d] = rawWeek.split("-").map(Number);
+    targetDate = new Date(y, m - 1, d);
+  } else if (rawMonth) {
     const parts = rawMonth.split("-");
     if (parts.length >= 2) {
       const y = parseInt(parts[0], 10);

@@ -210,6 +210,18 @@ export default function SimplifiedPerformanceView({
     }
   }
 
+  function shiftWeek(offsetWeeks: number) {
+    const weekParam = searchParams?.get("week");
+    const base = weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam)
+      ? (() => { const [y, m, d] = weekParam.split("-").map(Number); return new Date(y, m - 1, d); })()
+      : new Date();
+    base.setDate(base.getDate() + offsetWeeks * 7);
+    const nextWeek = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+    const current = new URLSearchParams(Array.from(searchParams?.entries() || []));
+    current.set("week", nextWeek);
+    router.push(`${pathname}?${current.toString()}`);
+  }
+
   // Completed tasks filter controls
   const [taskScope, setTaskScope] = useState<"current" | "thisWeek" | "thisMonth" | "all">("current");
   const [taskSearch, setTaskSearch] = useState("");
@@ -349,8 +361,84 @@ export default function SimplifiedPerformanceView({
           ))}
         </div>
 
-        {/* Month Selector & Date Navigator (Directory -> Trend) */}
+        {/* Month / Week / Period Selector */}
         <div className="flex flex-wrap items-center gap-2">
+          {timeframe === "weekly" && (() => {
+            const weekParam = searchParams?.get("week");
+            const base = weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam)
+              ? (() => { const [y, m, d] = weekParam.split("-").map(Number); return new Date(y, m - 1, d); })()
+              : new Date();
+            const day = base.getDay();
+            const mon = new Date(base);
+            mon.setDate(base.getDate() + (day === 0 ? -6 : 1 - day));
+            const sun = new Date(mon);
+            sun.setDate(mon.getDate() + 6);
+            const wkLabel = `${mon.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${sun.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
+            return (
+              <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => shiftWeek(-1)}
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  title="Previous Week"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <div className="flex items-center gap-1.5 px-2 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                  <Calendar size={13} className="text-slate-400 shrink-0" />
+                  <span>{wkLabel}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => shiftWeek(1)}
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  title="Next Week"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            );
+          })()}
+
+          {(timeframe === "quarterly" || timeframe === "biyearly" || timeframe === "yearly") && (() => {
+            const [selY, selM] = selectedMonthVal.split("-").map(Number);
+            const y = selY || new Date().getFullYear();
+            const m = selM || (new Date().getMonth() + 1);
+            const q = Math.floor((m - 1) / 3) + 1;
+            const h = m <= 6 ? 1 : 2;
+            const label =
+              timeframe === "quarterly"
+                ? `Q${q} ${y}`
+                : timeframe === "biyearly"
+                ? `H${h} ${y}`
+                : `${y}`;
+            const stepMonths = timeframe === "quarterly" ? 3 : timeframe === "biyearly" ? 6 : 12;
+            return (
+              <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(-stepMonths)}
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  title="Previous Period"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <div className="flex items-center gap-1.5 px-2.5 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                  <Calendar size={13} className="text-slate-400 shrink-0" />
+                  <span>{label}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(stepMonths)}
+                  className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  title="Next Period"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            );
+          })()}
+
           {timeframe === "monthly" && (
             <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
               <button

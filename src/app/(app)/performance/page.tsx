@@ -10,7 +10,7 @@ import { batchFetchByIds } from "@/lib/cache";
 export default async function PerformancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; week?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -18,7 +18,10 @@ export default async function PerformancePage({
 
   const sp = await searchParams;
   let targetDate: Date | undefined = undefined;
-  if (sp.month) {
+  if (sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week)) {
+    const [y, m, d] = sp.week.split("-").map(Number);
+    targetDate = new Date(y, m - 1, d);
+  } else if (sp.month) {
     const parts = sp.month.split("-");
     if (parts.length === 2) {
       const y = parseInt(parts[0], 10);
