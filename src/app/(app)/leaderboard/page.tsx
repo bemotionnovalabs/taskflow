@@ -105,8 +105,35 @@ export default async function LeaderboardPage({
   const employees = employeesSnap.docs ? employeesSnap.docs.map((doc: any) => {
     const emp = doc.data();
     const deptName = emp.roleId ? (deptNameByRoleId.get(emp.roleId) ?? "Other") : "Other";
-    return { id: doc.id, ...emp, deptName };
+    const roleTitle = emp.roleId ? ((rolesMap.get(emp.roleId) as any)?.title ?? "Team Member") : "Team Member";
+    return { id: doc.id, ...emp, deptName, roleTitle };
   }) : [];
+
+  const empById = new Map<string, any>(employees.map((e: any) => [e.id, e]));
+
+  // Build deduplicated monthly individual rankings for the selected month
+  const monthlyScoreByEmp = new Map<string, number>();
+  lastMonthAllSnap.docs?.forEach((d: any) => {
+    const data = d.data();
+    const total = data.total ?? 0;
+    if (total > 0 && data.employeeId && empById.has(data.employeeId)) {
+      const prev = monthlyScoreByEmp.get(data.employeeId) ?? 0;
+      if (total > prev) monthlyScoreByEmp.set(data.employeeId, total);
+    }
+  });
+
+  const monthlyRankings = Array.from(monthlyScoreByEmp.entries())
+    .map(([empId, total]) => {
+      const emp = empById.get(empId)!;
+      return {
+        id: empId,
+        name: emp.name,
+        roleTitle: emp.roleTitle,
+        avatarUrl: emp.avatarUrl ?? null,
+        score: Math.round(total),
+      };
+    })
+    .sort((a, b) => b.score - a.score);
 
   // Batch scorecards and tasks for period (max 30 per Firestore "in" query)
   const chunkSize = 30;
@@ -283,6 +310,32 @@ export default async function LeaderboardPage({
                   </div>
                   <Badge className="bg-slate-100 text-slate-700">{r.closed} closed · {r.onTimeRate}% on time</Badge>
                   <Badge className="bg-blue-50 text-blue-700">{r.index}</Badge>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+
+      {monthlyRankings.length > 0 && (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionTitle>Monthly ranking · {monthLabelStr}</SectionTitle>
+          </div>
+          <ol className="mt-3 space-y-1.5">
+            {monthlyRankings.slice(0, 10).map((r, i) => (
+              <li key={r.id}>
+                <Link
+                  href={`/people/${r.id}`}
+                  className="flex items-center gap-3 rounded-lg p-1.5 -mx-1.5 transition hover:bg-slate-50 group"
+                >
+                  <span className={"w-5 text-right text-xs font-bold " + (i === 0 ? "text-violet-600" : "text-slate-400")}>{i + 1}</span>
+                  <Avatar name={r.name} url={r.avatarUrl} size={28} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-slate-900 group-hover:text-violet-600 transition">{r.name}</div>
+                    <div className="truncate text-xs text-slate-500">{r.roleTitle}</div>
+                  </div>
+                  <Badge className="bg-violet-50 text-violet-700">{r.score} / 100</Badge>
                 </Link>
               </li>
             ))}
