@@ -44,7 +44,7 @@ export default async function LeaderboardPage({
   const weekValue = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
   const weekLabel = `${weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${weekEndDisplay.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
 
-  const weeklyStars = await computeWeeklyStars(targetWeekDate);
+  const weeklyStars = mode === "weekly" ? await computeWeeklyStars(targetWeekDate) : [];
   const starOfWeek = weeklyStars[0] ?? null;
   let periodStart: Date;
   if (sp.month && /^\d{4}-\d{2}$/.test(sp.month)) {
