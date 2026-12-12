@@ -79,7 +79,7 @@ export default function ReminderPoller() {
       {notifPermission === "default" && (
         <button
           onClick={enableNotifications}
-          className="fixed bottom-4 left-4 z-40 hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-500 shadow-sm hover:bg-slate-50 md:flex"
+          className="fixed bottom-4 right-4 z-40 hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-500 shadow-sm hover:bg-slate-50 md:flex"
         >
           <BellRing size={13} /> Enable reminder pop-ups
         </button>
