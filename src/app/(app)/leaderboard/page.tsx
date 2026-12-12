@@ -9,7 +9,8 @@ import { ScoreBars } from "../_components/Charts";
 import { batchFetchByIds, fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
 import MonthSelector from "./MonthSelector";
 import WeekSelector from "./WeekSelector";
-import LeaderboardModeToggle from "./LeaderboardModeToggle";
+import PeriodSelector from "./PeriodSelector";
+import LeaderboardModeToggle, { type LeaderboardMode } from "./LeaderboardModeToggle";
 
 function fmtISO(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -23,13 +24,16 @@ function toDate(val: any): Date | null {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; month?: string; week?: string; mode?: string }>;
+  searchParams: Promise<{ date?: string; month?: string; week?: string; mode?: string; period?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
 
   const sp = await searchParams;
-  const mode: "weekly" | "monthly" = sp.mode === "monthly" ? "monthly" : "weekly";
+  const mode: LeaderboardMode =
+    sp.mode === "monthly" || sp.mode === "quarterly" || sp.mode === "biyearly" || sp.mode === "yearly"
+      ? sp.mode
+      : "weekly";
   let targetWeekDate: Date | undefined = undefined;
   if (sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week)) {
     const [wy, wm, wd] = sp.week.split("-").map(Number);
@@ -57,12 +61,55 @@ export default async function LeaderboardPage({
   const py = periodStart.getFullYear();
   const pm = periodStart.getMonth() + 1;
 
-  const [lastMonthAllSnap, employeesSnap] = await Promise.all([
+  // Determine multi-month period for quarterly, biyearly, and yearly modes
+  const now = new Date();
+  let multiYear = now.getFullYear();
+  let multiMonths: number[] = [pm];
+  let multiPeriodValue = "";
+  let multiPeriodLabel = "";
+
+  if (mode === "quarterly") {
+    let q = Math.floor(now.getMonth() / 3) + 1;
+    if (sp.period && /^\d{4}-Q[1-4]$/.test(sp.period)) {
+      const [yStr, qStr] = sp.period.split("-Q");
+      multiYear = parseInt(yStr, 10);
+      q = parseInt(qStr, 10);
+    }
+    const startM = (q - 1) * 3 + 1;
+    multiMonths = [startM, startM + 1, startM + 2];
+    multiPeriodValue = `${multiYear}-Q${q}`;
+    multiPeriodLabel = `Q${q} ${multiYear}`;
+  } else if (mode === "biyearly") {
+    let h = now.getMonth() < 6 ? 1 : 2;
+    if (sp.period && /^\d{4}-H[12]$/.test(sp.period)) {
+      const [yStr, hStr] = sp.period.split("-H");
+      multiYear = parseInt(yStr, 10);
+      h = parseInt(hStr, 10);
+    }
+    multiMonths = h === 1 ? [1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12];
+    multiPeriodValue = `${multiYear}-H${h}`;
+    multiPeriodLabel = `H${h} ${multiYear} (${h === 1 ? "Jan–Jun" : "Jul–Dec"})`;
+  } else if (mode === "yearly") {
+    if (sp.period && /^\d{4}$/.test(sp.period)) {
+      multiYear = parseInt(sp.period, 10);
+    }
+    multiMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    multiPeriodValue = `${multiYear}`;
+    multiPeriodLabel = `Year ${multiYear}`;
+  }
+
+  const [lastMonthAllSnap, employeesSnap, multiMonthSnap] = await Promise.all([
     adminDb.collection("MonthlyScorecard")
       .where("year", "==", py)
       .where("month", "==", pm)
       .get(),
-    adminDb.collection("Employee").where("active", "==", true).get()
+    adminDb.collection("Employee").where("active", "==", true).get(),
+    mode === "quarterly" || mode === "biyearly" || mode === "yearly"
+      ? adminDb.collection("MonthlyScorecard")
+          .where("year", "==", multiYear)
+          .where("month", "in", multiMonths)
+          .get()
+      : Promise.resolve(null),
   ]);
 
   let lastMonthTop: any = null;
@@ -133,6 +180,41 @@ export default async function LeaderboardPage({
         roleTitle: emp.roleTitle,
         avatarUrl: emp.avatarUrl ?? null,
         score: Math.round(total),
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  // Build deduplicated multi-month rankings (average across scored months in period)
+  const multiMonthByEmpMonth = new Map<string, number>();
+  multiMonthSnap?.docs?.forEach((d: any) => {
+    const data = d.data();
+    const total = data.total ?? 0;
+    if (total > 0 && data.employeeId && empById.has(data.employeeId)) {
+      const key = `${data.employeeId}|${data.month}`;
+      const prev = multiMonthByEmpMonth.get(key) ?? 0;
+      if (total > prev) multiMonthByEmpMonth.set(key, total);
+    }
+  });
+
+  const multiMonthAgg = new Map<string, { sum: number; count: number }>();
+  multiMonthByEmpMonth.forEach((total, key) => {
+    const empId = key.split("|")[0];
+    const agg = multiMonthAgg.get(empId) ?? { sum: 0, count: 0 };
+    agg.sum += total;
+    agg.count += 1;
+    multiMonthAgg.set(empId, agg);
+  });
+
+  const multiPeriodRankings = Array.from(multiMonthAgg.entries())
+    .map(([empId, agg]) => {
+      const emp = empById.get(empId)!;
+      return {
+        id: empId,
+        name: emp.name,
+        roleTitle: emp.roleTitle,
+        avatarUrl: emp.avatarUrl ?? null,
+        score: Math.round(agg.sum / agg.count),
+        monthsScored: agg.count,
       };
     })
     .sort((a, b) => b.score - a.score);
@@ -234,8 +316,10 @@ export default async function LeaderboardPage({
           <LeaderboardModeToggle mode={mode} />
           {mode === "weekly" ? (
             <WeekSelector weekValue={weekValue} weekLabel={weekLabel} />
-          ) : (
+          ) : mode === "monthly" ? (
             <MonthSelector monthValue={monthValue} />
+          ) : (
+            <PeriodSelector mode={mode} periodValue={multiPeriodValue} periodLabel={multiPeriodLabel} />
           )}
         </div>
       </div>
@@ -268,7 +352,7 @@ export default async function LeaderboardPage({
             Calculated automatically — on-time completion (50%), weekly volume (30%), KPI-bucket coverage (20%). Resets every Monday.
           </p>
         </Card>
-      ) : (
+      ) : mode === "monthly" ? (
         <Card className="border-violet-200 bg-gradient-to-br from-violet-50 to-white">
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-600">
             🏆 Employee of the Month — {monthLabelStr}
@@ -294,6 +378,35 @@ export default async function LeaderboardPage({
           )}
           <p className="mt-3 text-[11px] text-slate-500">
             The final monthly total — system auto-score plus the manager&apos;s review in the Scoring Panel.
+          </p>
+        </Card>
+      ) : (
+        <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50 to-white">
+          <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+            🏆 Top Performer — {multiPeriodLabel}
+          </div>
+          {multiPeriodRankings[0] ? (
+            <Link
+              href={`/people/${multiPeriodRankings[0].id}`}
+              className="mt-3 flex items-center gap-4 rounded-xl p-2 -m-2 transition hover:bg-emerald-100/60 group"
+            >
+              <Avatar name={multiPeriodRankings[0].name} url={multiPeriodRankings[0].avatarUrl} size={64} ring />
+              <div className="min-w-0">
+                <div className="truncate text-lg font-bold text-slate-900 group-hover:text-emerald-800 transition">
+                  {multiPeriodRankings[0].name}
+                </div>
+                <div className="truncate text-sm text-slate-500">{multiPeriodRankings[0].roleTitle}</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <Badge className="bg-emerald-100 text-emerald-800">Avg score {multiPeriodRankings[0].score} / 100</Badge>
+                  <Badge className="bg-slate-100 text-slate-700">{multiPeriodRankings[0].monthsScored} month{multiPeriodRankings[0].monthsScored === 1 ? "" : "s"} scored</Badge>
+                </div>
+              </div>
+            </Link>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">No finalized scores for {multiPeriodLabel} yet.</p>
+          )}
+          <p className="mt-3 text-[11px] text-slate-500">
+            Average of finalized monthly scores across {multiPeriodLabel}.
           </p>
         </Card>
       )}
@@ -345,6 +458,35 @@ export default async function LeaderboardPage({
                     <div className="truncate text-xs text-slate-500">{r.roleTitle}</div>
                   </div>
                   <Badge className="bg-violet-50 text-violet-700">{r.score} / 100</Badge>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+
+      {(mode === "quarterly" || mode === "biyearly" || mode === "yearly") && multiPeriodRankings.length > 0 && (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionTitle>
+              {mode === "quarterly" ? "Quarterly" : mode === "biyearly" ? "Bi-Yearly" : "Yearly"} ranking · {multiPeriodLabel}
+            </SectionTitle>
+          </div>
+          <ol className="mt-3 space-y-1.5">
+            {multiPeriodRankings.slice(0, 10).map((r, i) => (
+              <li key={r.id}>
+                <Link
+                  href={`/people/${r.id}`}
+                  className="flex items-center gap-3 rounded-lg p-1.5 -mx-1.5 transition hover:bg-slate-50 group"
+                >
+                  <span className={"w-5 text-right text-xs font-bold " + (i === 0 ? "text-emerald-600" : "text-slate-400")}>{i + 1}</span>
+                  <Avatar name={r.name} url={r.avatarUrl} size={28} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-slate-900 group-hover:text-emerald-600 transition">{r.name}</div>
+                    <div className="truncate text-xs text-slate-500">{r.roleTitle}</div>
+                  </div>
+                  <Badge className="bg-slate-100 text-slate-700">{r.monthsScored} mo</Badge>
+                  <Badge className="bg-emerald-50 text-emerald-700">{r.score} / 100</Badge>
                 </Link>
               </li>
             ))}
