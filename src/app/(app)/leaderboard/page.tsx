@@ -7,6 +7,7 @@ import { Card, SectionTitle, Badge } from "../_components/ui";
 import Avatar from "../_components/Avatar";
 import { ScoreBars } from "../_components/Charts";
 import { batchFetchByIds, fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
+import { behaviourPct } from "@/lib/behaviour";
 import MonthSelector from "./MonthSelector";
 import WeekSelector from "./WeekSelector";
 import PeriodSelector from "./PeriodSelector";
@@ -98,7 +99,7 @@ export default async function LeaderboardPage({
     multiPeriodLabel = `Year ${multiYear}`;
   }
 
-  const [lastMonthAllSnap, employeesSnap, multiMonthSnap] = await Promise.all([
+  const [lastMonthAllSnap, employeesSnap, multiMonthSnap, monthBehaviourSnap, multiBehaviourSnap] = await Promise.all([
     adminDb.collection("MonthlyScorecard")
       .where("year", "==", py)
       .where("month", "==", pm)
@@ -106,6 +107,18 @@ export default async function LeaderboardPage({
     adminDb.collection("Employee").where("active", "==", true).get(),
     mode === "quarterly" || mode === "biyearly" || mode === "yearly"
       ? adminDb.collection("MonthlyScorecard")
+          .where("year", "==", multiYear)
+          .where("month", "in", multiMonths)
+          .get()
+      : Promise.resolve(null),
+    mode === "monthly"
+      ? adminDb.collection("BehaviourReview")
+          .where("year", "==", py)
+          .where("month", "==", pm)
+          .get()
+      : Promise.resolve(null),
+    mode === "quarterly" || mode === "biyearly" || mode === "yearly"
+      ? adminDb.collection("BehaviourReview")
           .where("year", "==", multiYear)
           .where("month", "in", multiMonths)
           .get()
@@ -171,6 +184,16 @@ export default async function LeaderboardPage({
     }
   });
 
+  // Map Behaviour Review scores (out of 10) for display only — not included in ranking calculation
+  const monthBehaviourByEmp = new Map<string, number>();
+  monthBehaviourSnap?.docs?.forEach((d: any) => {
+    const data = d.data();
+    if (data.employeeId) {
+      const val = Math.round((behaviourPct(data) / 10) * 10) / 10;
+      monthBehaviourByEmp.set(data.employeeId, val);
+    }
+  });
+
   const monthlyRankings = Array.from(monthlyScoreByEmp.entries())
     .map(([empId, total]) => {
       const emp = empById.get(empId)!;
@@ -180,6 +203,7 @@ export default async function LeaderboardPage({
         roleTitle: emp.roleTitle,
         avatarUrl: emp.avatarUrl ?? null,
         score: Math.round(total),
+        behaviour: monthBehaviourByEmp.get(empId) ?? null,
       };
     })
     .sort((a, b) => b.score - a.score);
@@ -205,9 +229,22 @@ export default async function LeaderboardPage({
     multiMonthAgg.set(empId, agg);
   });
 
+  const multiBehaviourAgg = new Map<string, { sum: number; count: number }>();
+  multiBehaviourSnap?.docs?.forEach((d: any) => {
+    const data = d.data();
+    if (data.employeeId) {
+      const val = behaviourPct(data) / 10;
+      const agg = multiBehaviourAgg.get(data.employeeId) ?? { sum: 0, count: 0 };
+      agg.sum += val;
+      agg.count += 1;
+      multiBehaviourAgg.set(data.employeeId, agg);
+    }
+  });
+
   const multiPeriodRankings = Array.from(multiMonthAgg.entries())
     .map(([empId, agg]) => {
       const emp = empById.get(empId)!;
+      const bAgg = multiBehaviourAgg.get(empId);
       return {
         id: empId,
         name: emp.name,
@@ -215,6 +252,7 @@ export default async function LeaderboardPage({
         avatarUrl: emp.avatarUrl ?? null,
         score: Math.round(agg.sum / agg.count),
         monthsScored: agg.count,
+        behaviour: bAgg ? Math.round((bAgg.sum / bAgg.count) * 10) / 10 : null,
       };
     })
     .sort((a, b) => b.score - a.score);
@@ -457,6 +495,9 @@ export default async function LeaderboardPage({
                     <div className="truncate text-sm font-medium text-slate-900 group-hover:text-violet-600 transition">{r.name}</div>
                     <div className="truncate text-xs text-slate-500">{r.roleTitle}</div>
                   </div>
+                  {r.behaviour !== null && (
+                    <Badge className="bg-amber-50 text-amber-700">Behaviour {r.behaviour}/10</Badge>
+                  )}
                   <Badge className="bg-violet-50 text-violet-700">{r.score} / 100</Badge>
                 </Link>
               </li>
@@ -486,6 +527,9 @@ export default async function LeaderboardPage({
                     <div className="truncate text-xs text-slate-500">{r.roleTitle}</div>
                   </div>
                   <Badge className="bg-slate-100 text-slate-700">{r.monthsScored} mo</Badge>
+                  {r.behaviour !== null && (
+                    <Badge className="bg-amber-50 text-amber-700">Behaviour {r.behaviour}/10</Badge>
+                  )}
                   <Badge className="bg-emerald-50 text-emerald-700">{r.score} / 100</Badge>
                 </Link>
               </li>
