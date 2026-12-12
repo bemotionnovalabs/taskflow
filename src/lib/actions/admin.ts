@@ -140,41 +140,6 @@ export async function setEmployeeActive(formData: FormData) {
   revalidatePath("/org");
 }
 
-export async function deleteEmployee(formData: FormData) {
-  const user = await getCurrentUser();
-  if (!user) return { error: "Not authorized" };
-
-  const isCeoOrAdmin =
-    user.systemRole === "ADMIN" ||
-    user.systemRole === "CEO" ||
-    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
-  if (!isCeoOrAdmin) return { error: "Only CEO and Admin can delete employees." };
-
-  const id = String(formData.get("id") || "");
-  if (!id) return { error: "Missing employee ID" };
-  if (id === user.id) return { error: "You cannot delete your own account." };
-
-  const empDoc = await adminDb.collection("Employee").doc(id).get();
-  if (!empDoc.exists) return { error: "Employee not found" };
-  const empName = empDoc.data()?.name || id;
-
-  await adminDb.collection("Employee").doc(id).delete();
-
-  await adminDb.collection("AuditLog").add({
-    actorId: user.id,
-    action: "employee.delete",
-    entity: "Employee",
-    entityId: id,
-    detail: `Permanently deleted ${empName}`,
-    createdAt: new Date(),
-  });
-
-  revalidatePath("/admin");
-  revalidatePath("/people");
-  revalidatePath("/org");
-  return { success: true };
-}
-
 export async function addKpiTemplate(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) return { error: "Not authorized" };
@@ -910,6 +875,27 @@ export async function updateEmployeeHierarchy(payload: {
   revalidatePath("/people");
   revalidatePath("/admin");
   revalidatePath("/leaderboard");
+  return { ok: true };
+}
+
+export async function toggleHideFromOrg(employeeId: string, hide: boolean) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const isCeo =
+    user.systemRole === "CEO" ||
+    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
+  if (!isCeo) {
+    return { error: "Only CEO can hide or show employees in Org Structure." };
+  }
+
+  await adminDb.collection("Employee").doc(employeeId).update({
+    hideFromOrg: hide,
+    updatedAt: new Date(),
+  });
+
+  revalidatePath("/org");
+  revalidatePath(`/people/${employeeId}`);
   return { ok: true };
 }
 

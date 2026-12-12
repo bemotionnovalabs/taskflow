@@ -5,6 +5,7 @@ import { getCurrentUser, canScoreCompanyWide, hasPermission } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase/admin";
 import { loadEmployeePerformance } from "@/lib/employeePerformance";
 import SimplifiedPerformanceView from "../../_components/SimplifiedPerformanceView";
+import HideFromOrgButton from "./HideFromOrgButton";
 
 export default async function EmployeePerformancePage({
   params,
@@ -79,18 +80,23 @@ export default async function EmployeePerformancePage({
         <ArrowLeft size={15} /> Directory
       </Link>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700">
-          {employee.name.split(" ").map((p: string) => p[0]).slice(0, 2).join("").toUpperCase()}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700">
+            {employee.name.split(" ").map((p: string) => p[0]).slice(0, 2).join("").toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold">{employee.name}</h1>
+            <p className="text-sm text-slate-500">
+              {employee.role?.title ?? "Member"}
+              {employee.role?.department && <> · {employee.role.department.name}</>}
+              {employee.reportsTo && <> · reports to {employee.reportsTo.name}</>}
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-semibold">{employee.name}</h1>
-          <p className="text-sm text-slate-500">
-            {employee.role?.title ?? "Member"}
-            {employee.role?.department && <> · {employee.role.department.name}</>}
-            {employee.reportsTo && <> · reports to {employee.reportsTo.name}</>}
-          </p>
-        </div>
+        {(user.systemRole === "CEO" || ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title)) && (
+          <HideFromOrgButton employeeId={employee.id} initialHidden={rawEmpData.hideFromOrg === true} />
+        )}
       </div>
 
       <SimplifiedPerformanceView

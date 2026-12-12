@@ -74,9 +74,11 @@ export default async function OrgChartPage({
     return 1 + getReportingDepth(emp.reportsToId, visited);
   }
 
-  // Resolve role, department, depth and details for each employee
+  // Resolve role, department, depth and details for each employee (exclude hideFromOrg)
   const employees: PositionPerson[] = employeesSnap.docs
-    ? employeesSnap.docs.map((doc) => {
+    ? employeesSnap.docs
+        .filter((doc) => doc.data().hideFromOrg !== true)
+        .map((doc) => {
         const emp = doc.data() as any;
         const role = emp.roleId ? (rolesMap.get(emp.roleId) as any) : null;
         const manager = emp.reportsToId ? rawEmpMap.get(emp.reportsToId) : null;
