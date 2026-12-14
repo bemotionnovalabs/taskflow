@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { addKpiTemplate, updateKpiWeightage, deleteKpiTemplate } from "@/lib/actions/admin";
 
@@ -10,6 +10,8 @@ type Kpi = { id: string; roleId: string; kraName: string; kpiName: string; weigh
 export default function KpiManager({ roles, kpis }: { roles: Role[]; kpis: Kpi[] }) {
   const [roleId, setRoleId] = useState(roles[0]?.id ?? "");
   const [isPending, startTransition] = useTransition();
+  const [isAdding, setIsAdding] = useState(false);
+  const addingRef = useRef(false);
   const list = useMemo(() => kpis.filter((k) => k.roleId === roleId), [kpis, roleId]);
   const total = list.reduce((s, k) => s + k.weightage, 0);
 
@@ -75,8 +77,23 @@ export default function KpiManager({ roles, kpis }: { roles: Role[]; kpis: Kpi[]
       </div>
 
       <form
-        action={async (fd) => {
-          await addKpiTemplate(fd);
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (addingRef.current || isAdding) return;
+          addingRef.current = true;
+          setIsAdding(true);
+          const form = e.currentTarget;
+          try {
+            const res = await addKpiTemplate(new FormData(form));
+            if (res && "error" in res && res.error) {
+              alert(res.error);
+            } else {
+              form.reset();
+            }
+          } finally {
+            addingRef.current = false;
+            setIsAdding(false);
+          }
         }}
         className="mt-4 grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto_auto_auto]"
       >
@@ -85,8 +102,12 @@ export default function KpiManager({ roles, kpis }: { roles: Role[]; kpis: Kpi[]
         <input name="kpiName" required placeholder="KPI / bucket name" className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
         <input name="weightage" type="number" min="0" max="100" step="0.5" placeholder="pts" className="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
         <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" name="isPrimary" defaultChecked /> primary</label>
-        <button className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-          <Plus size={14} /> Add
+        <button
+          type="submit"
+          disabled={isAdding}
+          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          <Plus size={14} /> {isAdding ? "Adding..." : "Add"}
         </button>
       </form>
     </div>

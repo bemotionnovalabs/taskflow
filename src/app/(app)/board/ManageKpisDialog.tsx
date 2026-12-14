@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { Plus, Trash2, X, Settings } from "lucide-react";
 import { addKpiTemplate, updateKpiWeightage, deleteKpiTemplate } from "@/lib/actions/admin";
 
@@ -8,6 +8,8 @@ type Kpi = { id: string; roleId: string; kraName: string; kpiName: string; weigh
 
 export default function ManageKpisDialog({ kpis, roleId }: { kpis: Kpi[]; roleId: string }) {
   const [open, setOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const addingRef = useRef(false);
   const total = useMemo(() => kpis.reduce((s, k) => s + k.weightage, 0), [kpis]);
 
   return (
@@ -110,8 +112,23 @@ export default function ManageKpisDialog({ kpis, roleId }: { kpis: Kpi[]; roleId
                 Create New Bucket
               </h4>
               <form
-                action={async (fd) => {
-                  await addKpiTemplate(fd);
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (addingRef.current || isAdding) return;
+                  addingRef.current = true;
+                  setIsAdding(true);
+                  const form = e.currentTarget;
+                  try {
+                    const res = await addKpiTemplate(new FormData(form));
+                    if (res && "error" in res && res.error) {
+                      alert(res.error);
+                    } else {
+                      form.reset();
+                    }
+                  } finally {
+                    addingRef.current = false;
+                    setIsAdding(false);
+                  }
                 }}
                 className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]"
               >

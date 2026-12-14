@@ -155,6 +155,12 @@ export async function addKpiTemplate(formData: FormData) {
   if (!roleId || !kraName || !kpiName) return { error: "KRA, KPI and role required" };
 
   const countSnap = await adminDb.collection("KpiTemplate").where("roleId", "==", roleId).get();
+  const duplicate = countSnap.docs.some(
+    (d) => (d.data().kpiName || "").trim().toLowerCase() === kpiName.toLowerCase()
+  );
+  if (duplicate) {
+    return { error: `KPI bucket "${kpiName}" already exists for this role.` };
+  }
   const count = countSnap.size;
   
   await adminDb.collection("KpiTemplate").add({
