@@ -139,8 +139,13 @@ export async function GET(req: NextRequest) {
 
   let totalTasks = 0;
   let closedTasks = 0;
+  let openTasks = 0;
+  let overdueTasks = 0;
+  let onHoldTasks = 0;
+  let carryForwardTasks = 0;
   let onTimeTasks = 0;
   let reworkTasks = 0;
+  const nowTime = Date.now();
 
   for (const doc of tasksSnap.docs) {
     const t = doc.data();
@@ -157,7 +162,13 @@ export async function GET(req: NextRequest) {
       closedTasks++;
       const due = toDate(t.dueAt);
       if (!due || (comp && comp <= due)) onTimeTasks++;
+    } else {
+      openTasks++;
+      if (t.status === "ON_HOLD") onHoldTasks++;
+      const due = toDate(t.dueAt);
+      if (due && due.getTime() < nowTime) overdueTasks++;
     }
+    if ((t.carryCount ?? 0) > 0) carryForwardTasks++;
     if ((t.reworkCount ?? 0) > 0) reworkTasks++;
 
     if (t.kpiTemplateId && bucketMap.has(t.kpiTemplateId)) {
@@ -241,7 +252,18 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     employee: { id: employeeId, name: emp.name },
     periodLabel,
-    summary: { totalTasks, closedTasks, onTimeRate, completionRate, reworkTasks, behaviourAvg },
+    summary: {
+      totalTasks,
+      closedTasks,
+      openTasks,
+      overdueTasks,
+      onHoldTasks,
+      carryForwardTasks,
+      onTimeRate,
+      completionRate,
+      reworkTasks,
+      behaviourAvg,
+    },
     buckets,
     bucketsNeedingTasks,
     behaviour: {

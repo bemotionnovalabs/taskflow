@@ -79,7 +79,7 @@ export default function Employee360Scoreboard({
       ) : data && !data.error ? (
         <div className="space-y-5">
           {/* Top KPI Summary Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="text-[11px] font-medium text-slate-500">Total Tasks</div>
               <div className="text-xl font-bold text-slate-900 mt-0.5">{data.summary.totalTasks}</div>
@@ -88,16 +88,28 @@ export default function Employee360Scoreboard({
               <div className="text-[11px] font-medium text-emerald-700">Completed</div>
               <div className="text-xl font-bold text-emerald-800 mt-0.5">{data.summary.closedTasks}</div>
             </div>
+            <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-3">
+              <div className="text-[11px] font-medium text-sky-700">Open</div>
+              <div className="text-xl font-bold text-sky-800 mt-0.5">{data.summary.openTasks ?? 0}</div>
+            </div>
+            <div className="rounded-xl border border-red-200 bg-red-50/50 p-3">
+              <div className="text-[11px] font-medium text-red-700">Overdue</div>
+              <div className="text-xl font-bold text-red-800 mt-0.5">{data.summary.overdueTasks ?? 0}</div>
+            </div>
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+              <div className="text-[11px] font-medium text-indigo-700">Carried Fwd</div>
+              <div className="text-xl font-bold text-indigo-800 mt-0.5">{data.summary.carryForwardTasks ?? 0}</div>
+            </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3">
               <div className="text-[11px] font-medium text-blue-700">On-Time Rate</div>
               <div className="text-xl font-bold text-blue-800 mt-0.5">{data.summary.onTimeRate}%</div>
             </div>
             <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3">
-              <div className="text-[11px] font-medium text-rose-700">Rework Tasks</div>
+              <div className="text-[11px] font-medium text-rose-700">Rework</div>
               <div className="text-xl font-bold text-rose-800 mt-0.5">{data.summary.reworkTasks}</div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-              <div className="text-[11px] font-medium text-amber-700">Behaviour Avg</div>
+              <div className="text-[11px] font-medium text-amber-700">Behaviour</div>
               <div className="text-xl font-bold text-amber-800 mt-0.5">
                 {data.summary.behaviourAvg !== null ? `${data.summary.behaviourAvg}/10` : "N/A"}
               </div>
