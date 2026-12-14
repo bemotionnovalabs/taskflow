@@ -1,6 +1,7 @@
 import "server-only";
 import { adminDb } from "./firebase/admin";
 import { isManagerLike } from "./auth";
+import { cachedFetch, fetchKpiTemplatesByRole } from "./cache";
 
 export type Alert = { id: string; text: string; href: string; tone: "red" | "amber" | "blue" };
 
@@ -17,7 +18,8 @@ function toDate(val: any): Date {
 }
 
 export async function getAlerts(user: UserLike): Promise<Alert[]> {
-  const alerts: Alert[] = [];
+  return cachedFetch(`alerts:${user.id}`, async () => {
+    const alerts: Alert[] = [];
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const HOUR = 60 * 60 * 1000;
@@ -56,7 +58,7 @@ export async function getAlerts(user: UserLike): Promise<Alert[]> {
         console.error("[getAlerts] Failed to fetch reminders:", err);
         return { empty: true, docs: [] } as any;
       }),
-    adminDb.collection("KpiTemplate").where("roleId", "==", user.roleId).get(),
+    fetchKpiTemplatesByRole(user.roleId, adminDb),
   ]);
 
   // ── Overdue tasks ─────────────────────────────────────────────────────────
@@ -258,5 +260,6 @@ export async function getAlerts(user: UserLike): Promise<Alert[]> {
     console.warn("[getAlerts] Notification fetch error:", err);
   }
 
-  return alerts;
+    return alerts;
+  }, 30);
 }
