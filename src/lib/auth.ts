@@ -50,7 +50,7 @@ async function getSessionEmployeeId(): Promise<string | null> {
 }
 
 import { adminDb } from "./firebase/admin";
-import { fetchAllRoles, fetchAllDepartments } from "./cache";
+import { fetchAllRoles, fetchAllDepartments, cachedFetch } from "./cache";
 
 export type CurrentUser = any; // Will be properly typed when we rewrite the Employee model
 
@@ -125,7 +125,11 @@ export const getCurrentUser = cache(async () => {
       };
     }
     
-    const systemRoleDocSnap = await adminDb.collection("SystemRole").where("name", "==", serializedUser.systemRole).limit(1).get();
+    const systemRoleDocSnap = await cachedFetch(
+      `system-role:${serializedUser.systemRole}`,
+      () => adminDb.collection("SystemRole").where("name", "==", serializedUser.systemRole).limit(1).get(),
+      600
+    );
     let systemRoleObj = { isManager: false, isAdmin: false };
     if (!systemRoleDocSnap.empty) {
       const data = systemRoleDocSnap.docs[0].data();
