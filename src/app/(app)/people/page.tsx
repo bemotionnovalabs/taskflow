@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, canScoreCompanyWide, isManagerLike } from "@/lib/auth";
+import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
 import DirectoryView, { type DirectoryEmployee } from "./DirectoryView";
@@ -11,6 +12,7 @@ export default async function PeoplePage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (!isExecutiveOrAdmin(user)) redirect("/");
 
   const isCompanyWideScorer = canScoreCompanyWide(user);
   const isManager = isManagerLike(user.systemRole);

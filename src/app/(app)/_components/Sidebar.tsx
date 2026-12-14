@@ -96,8 +96,8 @@ export default function Sidebar({
     {
       title: "SCORE",
       items: [
-        { href: "/daily-reports", label: "Reports", icon: ClipboardList },
-        { href: "/leaderboard", label: "Leaderboard", icon: Trophy, permission: "leaderboard" },
+        ...(canViewAllTasks ? [{ href: "/daily-reports", label: "Reports", icon: ClipboardList }] : []),
+        ...(canViewAllTasks ? [{ href: "/leaderboard", label: "Leaderboard", icon: Trophy }] : []),
         { href: "/team", label: "My Team", icon: Users, permission: "team" },
         { href: "/performance", label: "Performance", icon: TrendingUp, permission: "performance" },
       ],
@@ -105,7 +105,7 @@ export default function Sidebar({
     {
       title: "SETTINGS",
       items: [
-        { href: "/people", label: "Directory", icon: Contact, permission: "people" },
+        ...(canViewAllTasks ? [{ href: "/people", label: "Directory", icon: Contact }] : []),
         ...(canViewAllTasks ? [{ href: "/activities", label: "Activities", icon: Activity }] : []),
         { href: "/org", label: "Org structure", icon: Network, permission: "org" },
         { href: "/announcements", label: "Announcements", icon: Megaphone, permission: "announcements" },

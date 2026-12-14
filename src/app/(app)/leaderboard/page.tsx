@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { previousMonthStart, mondayOf } from "@/lib/date";
 import { batchFetchByIds } from "@/lib/cache";
@@ -15,6 +17,7 @@ export default async function LeaderboardPage({
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
+  if (!isExecutiveOrAdmin(user)) redirect("/");
 
   const sp = await searchParams;
   const mode: LeaderboardMode =

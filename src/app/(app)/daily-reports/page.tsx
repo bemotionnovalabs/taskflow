@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { loadCompanyDailyReport } from "@/lib/dailyReportService";
 import DailyReportsView from "./DailyReportsView";
 
@@ -10,6 +11,7 @@ export default async function DailyReportsPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (!isExecutiveOrAdmin(user)) redirect("/");
 
   const sp = await searchParams;
   const range: "daily" | "weekly" | "monthly" =
