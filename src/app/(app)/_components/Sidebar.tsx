@@ -106,7 +106,7 @@ export default function Sidebar({
       title: "SETTINGS",
       items: [
         ...(canViewAllTasks ? [{ href: "/people", label: "Directory", icon: Contact }] : []),
-        ...(canViewAllTasks ? [{ href: "/activities", label: "Activities", icon: Activity }] : []),
+        { href: "/activities", label: "Activities", icon: Activity },
         { href: "/org", label: "Org structure", icon: Network, permission: "org" },
         { href: "/announcements", label: "Announcements", icon: Megaphone, permission: "announcements" },
         { href: "/profile", label: "My profile", icon: User },

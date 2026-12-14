@@ -9,16 +9,6 @@ export default async function ActivitiesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Auth: Only CEO and Admin can view Activities
-  const isCeoOrAdmin =
-    user.systemRole === "ADMIN" ||
-    user.systemRole === "CEO" ||
-    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
-
-  if (!isCeoOrAdmin) {
-    redirect("/");
-  }
-
   // 1. Fetch active Employees, Roles, and Departments to resolve department scoping
   const [employeesSnap, departmentsSnap, rolesSnap] = await Promise.all([
     adminDb.collection("Employee").where("active", "==", true).get(),
@@ -72,22 +62,14 @@ export default async function ActivitiesPage() {
     logsSnap = await adminDb.collection("AuditLog").orderBy("createdAt", "desc").limit(200).get();
     visibleEmployeesList = allActiveEmps.map((e) => ({ id: e.id, name: e.name }));
   } else {
-    const deptEmps = allActiveEmps.filter(
-      (e) => e.departmentName.toLowerCase() === userDepartmentName.toLowerCase()
-    );
-    const deptMemberIds = deptEmps.map((e) => e.id);
-    if (!deptMemberIds.includes(user.id)) {
-      deptMemberIds.push(user.id);
-    }
-
     logsSnap = await adminDb
       .collection("AuditLog")
-      .where("actorId", "in", deptMemberIds)
+      .where("actorId", "==", user.id)
       .orderBy("createdAt", "desc")
       .limit(150)
       .get();
 
-    visibleEmployeesList = deptEmps.map((e) => ({ id: e.id, name: e.name }));
+    visibleEmployeesList = [{ id: user.id, name: user.name || "Me" }];
   }
 
   visibleEmployeesList.sort((a, b) => a.name.localeCompare(b.name));
