@@ -637,7 +637,7 @@ export default function InteractivePositionOrgChart({
                           <DepartmentBranch
                             dept={siteDept}
                             colorTheme="orange"
-                            countLabel="07 MEMBERS"
+                            countLabel={undefined}
                             canEdit={canEdit}
                             draggedPersonId={draggedPersonId}
                             dragOverDeptId={dragOverDeptId}
@@ -696,7 +696,7 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={opsDept}
                               colorTheme="teal"
-                              countLabel="03 MEMBERS"
+                              countLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
@@ -717,7 +717,7 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={measDept}
                               colorTheme="rose"
-                              countLabel="02 MEMBERS"
+                              countLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
@@ -738,7 +738,7 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={designDept}
                               colorTheme="purple"
-                              countLabel="06 MEMBERS"
+                              countLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
@@ -759,7 +759,7 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={purchaseDept}
                               colorTheme="amber"
-                              countLabel="02 MEMBERS"
+                              countLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
@@ -780,7 +780,7 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={accountsDept}
                               colorTheme="blue"
-                              countLabel="03 MEMBERS"
+                              countLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
@@ -801,10 +801,10 @@ export default function InteractivePositionOrgChart({
                             <DepartmentBranch
                               dept={hrDept}
                               colorTheme="pink"
-                              countLabel="04 MEMBERS"
+                              countLabel={undefined}
                               subBranchDept={mktDept}
                               subBranchColorTheme="emerald"
-                              subBranchCountLabel="02 MEMBERS"
+                              subBranchCountLabel={undefined}
                               canEdit={canEdit}
                               draggedPersonId={draggedPersonId}
                               dragOverDeptId={dragOverDeptId}
