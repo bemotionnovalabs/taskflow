@@ -13,7 +13,6 @@ import { behaviourPct } from "@/lib/behaviour";
 import MonthSelector from "./MonthSelector";
 import WeekSelector from "./WeekSelector";
 import PeriodSelector from "./PeriodSelector";
-import Employee360Scoreboard from "./Employee360Scoreboard";
 import LeaderboardModeToggle, { type LeaderboardMode } from "./LeaderboardModeToggle";
 
 function fmtISO(d: Date) {
@@ -541,17 +540,6 @@ export default async function LeaderboardPage({
           </ol>
         </Card>
       )}
-
-      <Employee360Scoreboard
-        employees={employees
-          .slice()
-          .sort((a: any, b: any) => a.name.localeCompare(b.name))
-          .map((e: any) => ({ id: e.id, name: e.name, roleTitle: e.roleTitle }))}
-        mode={mode}
-        monthValue={monthValue}
-        weekValue={weekValue}
-        periodValue={multiPeriodValue}
-      />
 
       <Card>
         <form className="flex flex-wrap items-end gap-3" method="GET">

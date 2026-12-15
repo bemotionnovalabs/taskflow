@@ -5,6 +5,7 @@ import { getCurrentUser, canScoreCompanyWide, hasPermission } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase/admin";
 import { loadEmployeePerformance } from "@/lib/employeePerformance";
 import SimplifiedPerformanceView from "../../_components/SimplifiedPerformanceView";
+import Employee360Scoreboard from "../../leaderboard/Employee360Scoreboard";
 
 export default async function EmployeePerformancePage({
   params,
@@ -100,6 +101,15 @@ export default async function EmployeePerformancePage({
         reportsToName={employee.reportsTo?.name}
         performanceData={performanceData}
         isManagerOrAdmin={true}
+      />
+
+      <Employee360Scoreboard
+        employees={[{ id: employee.id, name: employee.name, roleTitle: employee.role?.title ?? "Member" }]}
+        initialEmployeeId={employee.id}
+        mode={rawWeek ? "weekly" : "monthly"}
+        monthValue={performanceData.selectedMonthValue || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`}
+        weekValue={rawWeek || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`}
+        periodValue=""
       />
     </div>
   );
