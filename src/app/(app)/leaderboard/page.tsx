@@ -370,7 +370,7 @@ export default async function LeaderboardPage({
           <div className="text-xs font-semibold uppercase tracking-wide text-amber-600">⭐ Star of the Week</div>
           {starOfWeek ? (
             <Link
-              href={`/people/${starOfWeek.id}`}
+              href={`/leaderboard/${starOfWeek.id}?mode=weekly&week=${weekValue}`}
               className="mt-3 flex items-center gap-4 rounded-xl p-2 -m-2 transition hover:bg-amber-100/60 group"
             >
               <Avatar name={starOfWeek.name} url={starOfWeek.avatarUrl} size={64} ring />
@@ -400,7 +400,7 @@ export default async function LeaderboardPage({
           </div>
           {lastMonthTop ? (
             <Link
-              href={`/people/${lastMonthTop.employee.id}`}
+              href={`/leaderboard/${lastMonthTop.employee.id}?mode=monthly&month=${monthValue}`}
               className="mt-3 flex items-center gap-4 rounded-xl p-2 -m-2 transition hover:bg-violet-100/60 group"
             >
               <Avatar name={lastMonthTop.employee.name} url={lastMonthTop.employee.avatarUrl} size={64} ring />
@@ -428,7 +428,7 @@ export default async function LeaderboardPage({
           </div>
           {multiPeriodRankings[0] ? (
             <Link
-              href={`/people/${multiPeriodRankings[0].id}`}
+              href={`/leaderboard/${multiPeriodRankings[0].id}?mode=${mode}&period=${multiPeriodValue}`}
               className="mt-3 flex items-center gap-4 rounded-xl p-2 -m-2 transition hover:bg-emerald-100/60 group"
             >
               <Avatar name={multiPeriodRankings[0].name} url={multiPeriodRankings[0].avatarUrl} size={64} ring />
@@ -462,7 +462,7 @@ export default async function LeaderboardPage({
             {weeklyStars.slice(0, 10).map((r, i) => (
               <li key={r.id}>
                 <Link
-                  href={`/people/${r.id}`}
+                  href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
                   className="flex items-center gap-3 rounded-lg p-1.5 -mx-1.5 transition hover:bg-slate-50 group"
                 >
                   <span className={"w-5 text-right text-xs font-bold " + (i === 0 ? "text-amber-600" : "text-slate-400")}>{i + 1}</span>
@@ -489,7 +489,7 @@ export default async function LeaderboardPage({
             {monthlyRankings.slice(0, 10).map((r, i) => (
               <li key={r.id}>
                 <Link
-                  href={`/people/${r.id}`}
+                  href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
                   className="flex items-center gap-3 rounded-lg p-1.5 -mx-1.5 transition hover:bg-slate-50 group"
                 >
                   <span className={"w-5 text-right text-xs font-bold " + (i === 0 ? "text-violet-600" : "text-slate-400")}>{i + 1}</span>
@@ -520,7 +520,7 @@ export default async function LeaderboardPage({
             {multiPeriodRankings.slice(0, 10).map((r, i) => (
               <li key={r.id}>
                 <Link
-                  href={`/people/${r.id}`}
+                  href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
                   className="flex items-center gap-3 rounded-lg p-1.5 -mx-1.5 transition hover:bg-slate-50 group"
                 >
                   <span className={"w-5 text-right text-xs font-bold " + (i === 0 ? "text-emerald-600" : "text-slate-400")}>{i + 1}</span>
