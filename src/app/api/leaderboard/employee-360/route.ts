@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser, hasPermission, isManagerLike } from "@/lib/auth";
+import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { fetchKpiTemplatesByRole } from "@/lib/cache";
@@ -21,7 +21,6 @@ export async function GET(req: NextRequest) {
   const canView360 =
     isExecutiveOrAdmin(user) ||
     hasPermission(user, "admin") ||
-    isManagerLike(user.systemRole, user.systemRoleObj) ||
     (user.role?.title || "").toLowerCase().includes("hr");
   if (!canView360) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
