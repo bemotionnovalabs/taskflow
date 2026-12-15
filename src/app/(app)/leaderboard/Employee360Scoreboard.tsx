@@ -163,7 +163,7 @@ export default function Employee360Scoreboard({
                   <div className="flex flex-wrap gap-1.5">
                     {data.bucketsNeedingTasks.map((b: any) => (
                       <Badge key={b.id} className="bg-amber-100 text-amber-800">
-                        + {b.kpiName} (0 tasks)
+                        + {b.kpiName} ({b.total} {b.total === 1 ? "task" : "tasks"})
                       </Badge>
                     ))}
                   </div>

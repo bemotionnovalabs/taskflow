@@ -194,7 +194,11 @@ export async function GET(req: NextRequest) {
     }))
     .sort((a, b) => b.total - a.total);
 
-  const bucketsNeedingTasks = buckets.filter((b) => b.total === 0);
+  const avgPerBucket = buckets.length > 0 ? totalTasks / buckets.length : 0;
+  const lowThreshold = Math.max(2, Math.floor(avgPerBucket * 0.5));
+  const bucketsNeedingTasks = buckets.filter(
+    (b) => b.total === 0 || (totalTasks >= 4 && b.total < lowThreshold)
+  );
 
   // 2. Behaviour Analysis (use exact period reviews, or fall back to latest available review)
   const allReviews = allBehavSnap.docs
