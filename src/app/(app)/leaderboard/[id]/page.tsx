@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, hasPermission, isManagerLike } from "@/lib/auth";
 import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { previousMonthStart, mondayOf } from "@/lib/date";
@@ -22,6 +22,8 @@ export default async function LeaderboardEmployee360Page({
   if (!user) redirect("/login");
   const canView360 =
     isExecutiveOrAdmin(user) ||
+    hasPermission(user, "admin") ||
+    isManagerLike(user.systemRole, user.systemRoleObj) ||
     (user.role?.title || "").toLowerCase().includes("hr");
   if (!canView360) redirect("/leaderboard");
 
