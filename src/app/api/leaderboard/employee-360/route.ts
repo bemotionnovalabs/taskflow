@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { fetchKpiTemplatesByRole } from "@/lib/cache";
 import { BEHAVIOUR_ASPECTS, behaviourAverage } from "@/lib/behaviour";
@@ -16,6 +17,12 @@ export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const canView360 =
+    isExecutiveOrAdmin(user) ||
+    (user.role?.title || "").toLowerCase().includes("hr");
+  if (!canView360) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);

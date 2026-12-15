@@ -17,7 +17,10 @@ export default async function LeaderboardEmployee360Page({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (!isExecutiveOrAdmin(user)) redirect("/");
+  const canView360 =
+    isExecutiveOrAdmin(user) ||
+    (user.role?.title || "").toLowerCase().includes("hr");
+  if (!canView360) redirect("/leaderboard");
 
   const { id } = await params;
   const sp = await searchParams;

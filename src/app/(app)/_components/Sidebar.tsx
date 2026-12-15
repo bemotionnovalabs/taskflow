@@ -97,7 +97,7 @@ export default function Sidebar({
       title: "SCORE",
       items: [
         ...(canViewAllTasks ? [{ href: "/daily-reports", label: "Reports", icon: ClipboardList }] : []),
-        ...(canViewAllTasks ? [{ href: "/leaderboard", label: "Leaderboard", icon: Trophy }] : []),
+        { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
         { href: "/team", label: "My Team", icon: Users, permission: "team" },
         { href: "/performance", label: "Performance", icon: TrendingUp, permission: "performance" },
       ],

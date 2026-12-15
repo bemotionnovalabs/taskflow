@@ -31,7 +31,6 @@ export default async function LeaderboardPage({
 }) {
   const user = await getCurrentUser();
   if (!user) return null;
-  if (!isExecutiveOrAdmin(user)) redirect("/");
 
   const sp = await searchParams;
   const mode: LeaderboardMode =
