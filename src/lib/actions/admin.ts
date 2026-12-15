@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase/admin";
 import bcrypt from "bcryptjs";
 import { v2 as cloudinary } from "cloudinary";
@@ -144,7 +144,7 @@ export async function addKpiTemplate(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) return { error: "Not authorized" };
   const roleId = String(formData.get("roleId") || "");
-  const isAdmin = user.systemRole === "ADMIN" || user.systemRole === "CEO";
+  const isAdmin = user.systemRole === "ADMIN" || user.systemRole === "CEO" || hasPermission(user, "admin");
   if (!isAdmin && roleId !== user.roleId) {
     return { error: "Not authorized" };
   }
@@ -196,7 +196,7 @@ export async function updateKpiWeightage(formData: FormData) {
   if (!kpiDoc.exists) return;
   const kpi = kpiDoc.data()!;
 
-  const isAdmin = user.systemRole === "ADMIN" || user.systemRole === "CEO";
+  const isAdmin = user.systemRole === "ADMIN" || user.systemRole === "CEO" || hasPermission(user, "admin");
   if (!isAdmin && kpi.roleId !== user.roleId) return;
 
   await adminDb.collection("KpiTemplate").doc(id).update({ weightage });
