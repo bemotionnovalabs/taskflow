@@ -197,19 +197,19 @@ export default async function LeaderboardPage({
     }
   });
 
-  const monthlyRankings = Array.from(monthlyScoreByEmp.entries())
-    .map(([empId, total]) => {
-      const emp = empById.get(empId)!;
+  const monthlyRankings = employees
+    .map((emp: any) => {
+      const total = monthlyScoreByEmp.get(emp.id) ?? 0;
       return {
-        id: empId,
+        id: emp.id,
         name: emp.name,
         roleTitle: emp.roleTitle,
         avatarUrl: emp.avatarUrl ?? null,
         score: Math.round(total),
-        behaviour: monthBehaviourByEmp.get(empId) ?? null,
+        behaviour: monthBehaviourByEmp.get(emp.id) ?? null,
       };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || (a.name || "").localeCompare(b.name || ""));
 
   // Build deduplicated multi-month rankings (average across scored months in period)
   const multiMonthByEmpMonth = new Map<string, number>();
@@ -244,21 +244,21 @@ export default async function LeaderboardPage({
     }
   });
 
-  const multiPeriodRankings = Array.from(multiMonthAgg.entries())
-    .map(([empId, agg]) => {
-      const emp = empById.get(empId)!;
-      const bAgg = multiBehaviourAgg.get(empId);
+  const multiPeriodRankings = employees
+    .map((emp: any) => {
+      const agg = multiMonthAgg.get(emp.id);
+      const bAgg = multiBehaviourAgg.get(emp.id);
       return {
-        id: empId,
+        id: emp.id,
         name: emp.name,
         roleTitle: emp.roleTitle,
         avatarUrl: emp.avatarUrl ?? null,
-        score: Math.round(agg.sum / agg.count),
-        monthsScored: agg.count,
+        score: agg ? Math.round(agg.sum / agg.count) : 0,
+        monthsScored: agg ? agg.count : 0,
         behaviour: bAgg ? Math.round((bAgg.sum / bAgg.count) * 10) / 10 : null,
       };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || (a.name || "").localeCompare(b.name || ""));
 
   // Batch scorecards and tasks for period (max 30 per Firestore "in" query)
   const chunkSize = 30;

@@ -91,5 +91,5 @@ export async function computeWeeklyStars(targetDate?: Date): Promise<WeeklyStarR
     };
   }) : [];
 
-  return rows.filter((r) => r.closed > 0).sort((a, b) => b.index - a.index);
+  return rows.sort((a, b) => b.index - a.index || b.closed - a.closed || (a.name || "").localeCompare(b.name || ""));
 }
