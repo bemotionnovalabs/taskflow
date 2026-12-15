@@ -459,7 +459,7 @@ export default async function LeaderboardPage({
             <WeekSelector weekValue={weekValue} weekLabel={weekLabel} />
           </div>
           <ol className="space-y-1.5">
-            {weeklyStars.slice(0, 10).map((r, i) => (
+            {weeklyStars.map((r, i) => (
               <li key={r.id}>
                 <Link
                   href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
@@ -486,7 +486,7 @@ export default async function LeaderboardPage({
             <SectionTitle>Monthly ranking · {monthLabelStr}</SectionTitle>
           </div>
           <ol className="mt-3 space-y-1.5">
-            {monthlyRankings.slice(0, 10).map((r, i) => (
+            {monthlyRankings.map((r, i) => (
               <li key={r.id}>
                 <Link
                   href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
@@ -517,7 +517,7 @@ export default async function LeaderboardPage({
             </SectionTitle>
           </div>
           <ol className="mt-3 space-y-1.5">
-            {multiPeriodRankings.slice(0, 10).map((r, i) => (
+            {multiPeriodRankings.map((r, i) => (
               <li key={r.id}>
                 <Link
                   href={`/leaderboard/${r.id}?mode=weekly&week=${weekValue}`}
