@@ -191,6 +191,27 @@ export async function GET(req: NextRequest) {
         if (!due || (comp && comp <= due)) b.onTime++;
       }
       if ((t.reworkCount ?? 0) > 0) b.rework++;
+    } else {
+      const otherKey = t.kpiTemplateId ? `other:${t.kpiTemplateId}` : "unassigned";
+      if (!bucketMap.has(otherKey)) {
+        bucketMap.set(otherKey, {
+          id: otherKey,
+          kpiName: t.kpiTemplateId ? "Other / Previous Role KPI" : "Unassigned (No KPI Bucket)",
+          weightage: 0,
+          total: 0,
+          closed: 0,
+          onTime: 0,
+          rework: 0,
+        });
+      }
+      const b = bucketMap.get(otherKey)!;
+      b.total++;
+      if (t.status === "CLOSED") {
+        b.closed++;
+        const due = toDate(t.dueAt);
+        if (!due || (comp && comp <= due)) b.onTime++;
+      }
+      if ((t.reworkCount ?? 0) > 0) b.rework++;
     }
   }
 

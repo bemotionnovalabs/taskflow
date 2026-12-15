@@ -6,7 +6,10 @@ import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { previousMonthStart, mondayOf } from "@/lib/date";
 import Employee360Scoreboard from "../Employee360Scoreboard";
-import type { LeaderboardMode } from "../LeaderboardModeToggle";
+import LeaderboardModeToggle, { type LeaderboardMode } from "../LeaderboardModeToggle";
+import WeekSelector from "../WeekSelector";
+import MonthSelector from "../MonthSelector";
+import PeriodSelector from "../PeriodSelector";
 
 export default async function LeaderboardEmployee360Page({
   params,
@@ -68,6 +71,14 @@ export default async function LeaderboardEmployee360Page({
       ? `${now.getFullYear()}-H${now.getMonth() < 6 ? 1 : 2}`
       : `${now.getFullYear()}`);
 
+  const weekLabel = `${weekStart.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${new Date(weekStart.getTime() + 6 * 86400000).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
+  const periodLabel =
+    mode === "quarterly"
+      ? periodValue.replace("-Q", " Q").split(" ").reverse().join(" ")
+      : mode === "biyearly"
+      ? periodValue.replace("-H", " H").split(" ").reverse().join(" ")
+      : `Year ${periodValue}`;
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,6 +91,16 @@ export default async function LeaderboardEmployee360Page({
           </Link>
           <h1 className="text-2xl font-semibold">{emp.name}</h1>
           <p className="text-sm text-slate-500">{roleTitle}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <LeaderboardModeToggle mode={mode} />
+          {mode === "weekly" ? (
+            <WeekSelector weekValue={weekValue} weekLabel={weekLabel} />
+          ) : mode === "monthly" ? (
+            <MonthSelector monthValue={monthValue} />
+          ) : (
+            <PeriodSelector mode={mode} periodValue={periodValue} periodLabel={periodLabel} />
+          )}
         </div>
       </div>
 

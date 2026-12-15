@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
 export default function PeriodSelector({
@@ -14,6 +14,7 @@ export default function PeriodSelector({
   periodLabel: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
@@ -45,7 +46,7 @@ export default function PeriodSelector({
     params.set("mode", mode);
     params.set("period", nextVal);
     startTransition(() => {
-      router.push(`/leaderboard?${params.toString()}`);
+      router.push(`${pathname}?${params.toString()}`);
     });
   }
 

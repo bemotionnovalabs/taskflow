@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 
 export type LeaderboardMode = "weekly" | "monthly" | "quarterly" | "biyearly" | "yearly";
@@ -16,6 +16,7 @@ const MODES: { id: LeaderboardMode; label: string }[] = [
 
 export default function LeaderboardModeToggle({ mode }: { mode: LeaderboardMode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
@@ -23,7 +24,7 @@ export default function LeaderboardModeToggle({ mode }: { mode: LeaderboardMode 
     const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
     params.set("mode", nextMode);
     startTransition(() => {
-      router.push(`/leaderboard?${params.toString()}`);
+      router.push(`${pathname}?${params.toString()}`);
     });
   }
 

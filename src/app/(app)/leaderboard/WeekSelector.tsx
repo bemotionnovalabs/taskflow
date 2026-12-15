@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
 export default function WeekSelector({
@@ -12,6 +12,7 @@ export default function WeekSelector({
   weekLabel: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
@@ -25,7 +26,7 @@ export default function WeekSelector({
       const params = new URLSearchParams(Array.from(searchParams?.entries() || []));
       params.set("week", next);
       startTransition(() => {
-        router.push(`/leaderboard?${params.toString()}`);
+        router.push(`${pathname}?${params.toString()}`);
       });
     }
   }
