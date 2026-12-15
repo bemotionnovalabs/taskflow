@@ -12,14 +12,16 @@ export default function Employee360Scoreboard({
   monthValue,
   weekValue,
   periodValue,
+  initialEmployeeId,
 }: {
   employees: EmployeeOpt[];
   mode: string;
   monthValue: string;
   weekValue: string;
   periodValue: string;
+  initialEmployeeId?: string;
 }) {
-  const [selectedId, setSelectedId] = useState(employees[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(initialEmployeeId || employees[0]?.id || "");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
@@ -51,7 +53,7 @@ export default function Employee360Scoreboard({
   if (!employees.length) return null;
 
   return (
-    <Card className="space-y-5">
+    <Card id="scoreboard-360" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <SectionTitle>360° Employee Performance Scoreboard</SectionTitle>
