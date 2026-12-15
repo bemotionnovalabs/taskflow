@@ -105,7 +105,7 @@ export async function GET(req: NextRequest) {
   }
   const emp = empDoc.data()!;
 
-  const [kpiSnap, tasksSnap, behavSnap] = await Promise.all([
+  const [kpiSnap, tasksSnap, behavSnap, allBehavSnap] = await Promise.all([
     emp.roleId ? fetchKpiTemplatesByRole(emp.roleId, adminDb) : Promise.resolve(null),
     adminDb.collection("Task").where("assigneeId", "==", employeeId).get(),
     adminDb
@@ -113,6 +113,10 @@ export async function GET(req: NextRequest) {
       .where("employeeId", "==", employeeId)
       .where("year", "==", behavYear)
       .where("month", "in", behavMonths)
+      .get(),
+    adminDb
+      .collection("BehaviourReview")
+      .where("employeeId", "==", employeeId)
       .get(),
   ]);
 
@@ -192,8 +196,31 @@ export async function GET(req: NextRequest) {
 
   const bucketsNeedingTasks = buckets.filter((b) => b.total === 0);
 
-  // 2. Behaviour Analysis
-  const reviews = behavSnap.docs.map((d) => d.data());
+  // 2. Behaviour Analysis (use exact period reviews, or fall back to latest available review)
+  const allReviews = allBehavSnap.docs
+    .map((d) => d.data())
+    .sort((a: any, b: any) => (b.year - a.year) || (b.month - a.month));
+  const exactReviews = behavSnap.docs.map((d) => d.data());
+  const usingFallbackReview = exactReviews.length === 0 && allReviews.length > 0;
+  const reviews = exactReviews.length > 0 ? exactReviews : allReviews.slice(0, 1);
+  const reviewPeriodNote = usingFallbackReview && reviews[0]
+    ? `Latest available (${new Date(reviews[0].year, reviews[0].month - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" })})`
+    : periodLabel;
+
+  // Consistent patterns across recent months (up to 6)
+  const recentReviews = allReviews.slice(0, 6);
+  const consistentRight: string[] = [];
+  const consistentWrong: string[] = [];
+  if (recentReviews.length >= 2) {
+    for (const aspect of BEHAVIOUR_ASPECTS) {
+      const vals = recentReviews.map((r: any) => Number(r[aspect.key] ?? 0)).filter((v) => v > 0);
+      if (vals.length >= 2) {
+        const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+        if (avg >= 7) consistentRight.push(`${aspect.label} (${(Math.round(avg * 10) / 10)}/10 avg)`);
+        else if (avg < 5) consistentWrong.push(`${aspect.label} (${(Math.round(avg * 10) / 10)}/10 avg)`);
+      }
+    }
+  }
   const behaviourAspects = BEHAVIOUR_ASPECTS.map((aspect) => {
     const vals = reviews.map((r: any) => Number(r[aspect.key] ?? 0)).filter((v) => v > 0);
     const avg = vals.length > 0 ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 10) / 10 : null;
@@ -268,11 +295,14 @@ export async function GET(req: NextRequest) {
     bucketsNeedingTasks,
     behaviour: {
       hasReview: reviews.length > 0,
+      reviewPeriodNote,
       avg: behaviourAvg,
       aspects: behaviourAspects,
       demonstratedWell,
       needsFocus,
       missingBehaviours,
+      consistentRight,
+      consistentWrong,
       notes: behaviourNotes,
     },
     overview: { strengths, weaknesses, achievements, improvementAreas },

@@ -179,7 +179,7 @@ export default function Employee360Scoreboard({
             <div className="rounded-xl border border-slate-200 p-4 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
                 <Award size={14} className="text-violet-600" />
-                3. Behaviour Analysis
+                3. Behaviour Analysis {data.behaviour.reviewPeriodNote ? `(${data.behaviour.reviewPeriodNote})` : ""}
               </h3>
               {data.behaviour.hasReview ? (
                 <div className="space-y-2.5 text-xs">
@@ -203,7 +203,17 @@ export default function Employee360Scoreboard({
                   )}
                   {data.behaviour.missingBehaviours.length > 0 && (
                     <div className="text-rose-800 bg-rose-50 rounded-lg p-2">
-                      <strong>Missing / low:</strong> {data.behaviour.missingBehaviours.map((a: any) => a.label).join(", ")}
+                      <strong>Missing / not demonstrated:</strong> {data.behaviour.missingBehaviours.map((a: any) => a.label).join(", ")}
+                    </div>
+                  )}
+                  {data.behaviour.consistentRight?.length > 0 && (
+                    <div className="text-blue-800 bg-blue-50 rounded-lg p-2">
+                      <strong>Consistently doing right:</strong> {data.behaviour.consistentRight.join(", ")}
+                    </div>
+                  )}
+                  {data.behaviour.consistentWrong?.length > 0 && (
+                    <div className="text-rose-800 bg-rose-50 rounded-lg p-2">
+                      <strong>Consistently needs improvement:</strong> {data.behaviour.consistentWrong.join(", ")}
                     </div>
                   )}
                   {data.behaviour.notes.length > 0 && (
