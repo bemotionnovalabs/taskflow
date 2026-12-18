@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser, canScoreCompanyWide, isManagerLike } from "@/lib/auth";
+import { getCurrentUser, canScoreCompanyWide, isManagerLike, hasPermission } from "@/lib/auth";
 import { isExecutiveOrAdmin } from "@/lib/dailyWorkSummaryService";
 import { adminDb } from "@/lib/firebase/admin";
 import { fetchAllRoles, fetchAllDepartments } from "@/lib/cache";
