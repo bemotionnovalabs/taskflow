@@ -82,7 +82,7 @@ export default async function DeletedTasksPage() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-slate-500 line-through">{t.title}</div>
                   <div className="text-xs text-slate-400">
-                    {t.assignee.name} · created by {t.creator.name} · deleted {t.deletedAt ? t.deletedAt.toLocaleDateString() : ""}
+                    {t.assignee.name} · created by {t.creator.name} · deleted {t.deletedAt ? t.deletedAt.toLocaleDateString("en-GB") : ""}
                   </div>
                 </div>
                 <RestoreButton taskId={t.id} />
