@@ -83,10 +83,10 @@ export default function Sidebar({
       title: "TASKS",
       items: [
         { href: "/", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard" },
-        ...(canViewAllTasks ? [{ href: "/all-tasks", label: "All tasks", icon: ClipboardCheck }] : []),
+        { href: "/all-tasks", label: "All tasks", icon: ClipboardCheck, permission: "all-tasks" },
         { href: "/board", label: "My board", icon: KanbanSquare, permission: "board" },
         { href: "/templates", label: "Task Templates", icon: FileStack },
-        { href: "/daily-summary", label: "Daily Summary", icon: CalendarCheck },
+        { href: "/daily-summary", label: "Daily Summary", icon: CalendarCheck, permission: "daily-summary" },
         { href: "/groups", label: "Groups", icon: Users2, permission: "groups" },
         { href: "/delegated", label: "Delegated Tasks", icon: Share2, permission: "delegated" },
         { href: "/subscribed", label: "Subscribed Tasks", icon: Bell, permission: "subscribed" },
@@ -96,8 +96,8 @@ export default function Sidebar({
     {
       title: "SCORE",
       items: [
-        ...(canViewAllTasks ? [{ href: "/daily-reports", label: "Reports", icon: ClipboardList }] : []),
-        { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+        { href: "/daily-reports", label: "Reports", icon: ClipboardList, permission: "reports" },
+        { href: "/leaderboard", label: "Leaderboard", icon: Trophy, permission: "leaderboard" },
         { href: "/team", label: "My Team", icon: Users, permission: "team" },
         { href: "/performance", label: "Performance", icon: TrendingUp, permission: "performance" },
       ],
@@ -105,7 +105,7 @@ export default function Sidebar({
     {
       title: "SETTINGS",
       items: [
-        ...(canViewAllTasks ? [{ href: "/people", label: "Directory", icon: Contact }] : []),
+        { href: "/people", label: "Directory", icon: Contact, permission: "people" },
         { href: "/activities", label: "Activities", icon: Activity },
         { href: "/org", label: "Org structure", icon: Network, permission: "org" },
         { href: "/announcements", label: "Announcements", icon: Megaphone, permission: "announcements" },

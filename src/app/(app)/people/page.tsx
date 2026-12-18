@@ -12,7 +12,7 @@ export default async function PeoplePage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (!isExecutiveOrAdmin(user)) redirect("/");
+  if (!isExecutiveOrAdmin(user) && !hasPermission(user, "people")) redirect("/");
 
   const isCompanyWideScorer = canScoreCompanyWide(user);
   const isManager = isManagerLike(user.systemRole);

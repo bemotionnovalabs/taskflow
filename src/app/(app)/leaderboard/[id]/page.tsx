@@ -23,6 +23,7 @@ export default async function LeaderboardEmployee360Page({
   const canView360 =
     isExecutiveOrAdmin(user) ||
     hasPermission(user, "admin") ||
+    hasPermission(user, "leaderboard-360") ||
     (user.role?.title || "").toLowerCase().includes("hr");
   if (!canView360) redirect("/leaderboard");
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getCurrentUser, isManagerLike } from "@/lib/auth";
+import { getCurrentUser, isManagerLike, hasPermission } from "@/lib/auth";
 import { adminDb } from "@/lib/firebase/admin";
 import { TASK_STATUS_ORDER, TASK_STATUS_LABEL, priorityQuadrant } from "@/lib/constants";
 import { Card, Badge, StatCard } from "../_components/ui";
@@ -56,11 +56,12 @@ export default async function AllTasksPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  // Auth: Only CEO and Admin can view All Tasks
+  // Auth: CEO/Admin OR anyone granted "all-tasks" permission in Admin RoleManager
   const isCeoOrAdmin =
     user.systemRole === "ADMIN" ||
     user.systemRole === "CEO" ||
-    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title);
+    ["CEO / MD", "CEO / Director", "CEO"].includes(user.role?.title) ||
+    hasPermission(user, "all-tasks");
   const isExecutive = isCeoOrAdmin;
 
   if (!isCeoOrAdmin) {
