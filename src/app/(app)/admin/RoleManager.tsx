@@ -33,11 +33,15 @@ const AVAILABLE_PAGES = [
   { id: "org", label: "Org Chart", category: "Core Features" },
   { id: "leaderboard", label: "Leaderboard", category: "Core Features" },
   { id: "activities", label: "Activities", category: "Core Features" },
+  { id: "daily-summary", label: "Daily Summary", category: "Core Features" },
   
   { id: "delegated", label: "Delegated Tasks", category: "Management" },
   { id: "team", label: "My Team", category: "Management" },
   { id: "people", label: "Directory", category: "Management" },
+  { id: "reports", label: "Reports", category: "Management" },
   
+  { id: "all-tasks", label: "All Tasks", category: "Administration" },
+  { id: "leaderboard-360", label: "360° Scoreboard", category: "Administration" },
   { id: "scores", label: "Score Panel", category: "Administration" },
   { id: "announcements", label: "Announcements", category: "Administration" },
   { id: "insights", label: "AI Insights", category: "Administration" },
